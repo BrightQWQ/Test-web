@@ -1,0 +1,113 @@
+<template>
+  <div>
+    <div class="flex items-center justify-between mb-2">
+      <div>
+        <h2 class="text-xl font-bold">{{ task?.title }}</h2>
+        <p class="text-text-secondary">{{ task?.description }}</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span v-if="autoSaveStatus" class="text-xs text-text-secondary">{{ autoSaveStatus }}</span>
+        <button @click="saveDraft" :disabled="saving" class="btn-primary text-sm">保存草稿</button>
+        <button @click="submit" :disabled="saving || !canSubmit" class="btn-accent text-sm">提交结果</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <DynamicForm v-if="fields.length" :fields="fields" v-model="formData" />
+      <p v-else class="text-text-secondary">该任务暂无表单配置</p>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, watch, computed } from 'vue'
+import { useRoute } from 'vue-router'
+import DynamicForm, { type FormFieldConfig } from '@/components/forms/DynamicForm.vue'
+import { taskApi, submissionApi } from '@/api'
+import type { TestTask, Submission } from '@/types'
+
+const route = useRoute()
+const taskId = computed(() => Number(route.params.taskId))
+
+const task = ref<TestTask | null>(null)
+const fields = ref<FormFieldConfig[]>([])
+const formData = ref<Record<string, any>>({})
+const submission = ref<Submission | null>(null)
+const saving = ref(false)
+const autoSaveStatus = ref('')
+
+const canSubmit = computed(() => {
+  if (!fields.value.length) return false
+  return fields.value
+    .filter(f => f.required)
+    .every(f => {
+      const v = formData.value[f.key]
+      return v !== undefined && v !== '' && v !== null && v !== false
+    })
+})
+
+onMounted(async () => {
+  const { data } = await taskApi.get(taskId.value)
+  task.value = data
+  fields.value = (data.template?.schema as FormFieldConfig[]) || []
+
+  try {
+    const { data: sub } = await submissionApi.getMine(taskId.value)
+    submission.value = sub
+    formData.value = { ...sub.data }
+  } catch {
+    // 没有提交记录，从空开始
+  }
+})
+
+let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
+watch(formData, () => {
+  autoSaveStatus.value = '待保存...'
+  if (autoSaveTimer) clearTimeout(autoSaveTimer)
+  autoSaveTimer = setTimeout(() => {
+    saveDraft(true)
+  }, 2000)
+}, { deep: true })
+
+async function saveDraft(silent = false) {
+  if (!taskId.value) return
+  saving.value = true
+  try {
+    const payload = {
+      task_id: taskId.value,
+      data: formData.value,
+      status: 'draft',
+    }
+    if (submission.value) {
+      const { data } = await submissionApi.update(submission.value.id, payload)
+      submission.value = data
+    } else {
+      const { data } = await submissionApi.create(payload)
+      submission.value = data
+    }
+    if (!silent) autoSaveStatus.value = '已保存'
+  } catch (e: any) {
+    if (!silent) alert(e.response?.data?.detail || '保存失败')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function submit() {
+  if (!confirm('提交后不可修改，确认提交？')) return
+  await saveDraft(true)
+  if (!submission.value) return
+  saving.value = true
+  try {
+    await submissionApi.update(submission.value.id, {
+      status: 'submitted',
+      data: formData.value,
+    })
+    alert('提交成功')
+  } catch (e: any) {
+    alert(e.response?.data?.detail || '提交失败')
+  } finally {
+    saving.value = false
+  }
+}
+</script>

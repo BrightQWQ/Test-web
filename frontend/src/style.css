@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-background text-text-primary antialiased;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+#app {
+  @apply min-h-screen;
+}
+
+.btn-primary {
+  @apply bg-primary text-white px-4 py-2 rounded-lg hover:bg-sky-600 transition-colors;
+}
+
+.btn-accent {
+  @apply bg-accent text-white px-4 py-2 rounded-lg hover:bg-emerald-500 transition-colors;
+}
+
+.btn-warm {
+  @apply bg-warm text-white px-4 py-2 rounded-lg hover:bg-orange-500 transition-colors;
+}
+
+.card {
+  @apply bg-surface rounded-xl shadow-sm border border-slate-100 p-6;
+}
+
+.input {
+  @apply w-full rounded-lg border-slate-200 bg-white px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary;
+}

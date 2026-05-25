@@ -1,0 +1,78 @@
+import client from './client'
+import type {
+  User,
+  TestTemplate,
+  TestTask,
+  Submission,
+  LoginPayload,
+  RegisterPayload,
+  UploadResponse,
+  DashboardStats,
+  AIGenerationRequest,
+  AIGenerationResponse,
+  AIGenerationStatus,
+} from '@/types'
+
+export const authApi = {
+  login: (data: LoginPayload) =>
+    client.post<{ access_token: string; token_type: string }>('/auth/login', data),
+  register: (data: RegisterPayload) =>
+    client.post<{ access_token: string; token_type: string }>('/auth/register', data),
+  me: () => client.get<User>('/auth/me'),
+}
+
+export const templateApi = {
+  list: () => client.get<TestTemplate[]>('/templates'),
+  get: (id: number) => client.get<TestTemplate>(`/templates/${id}`),
+  create: (data: Partial<TestTemplate>) => client.post<TestTemplate>('/templates', data),
+  update: (id: number, data: Partial<TestTemplate>) =>
+    client.put<TestTemplate>(`/templates/${id}`, data),
+  delete: (id: number) => client.delete(`/templates/${id}`),
+}
+
+export const taskApi = {
+  list: () => client.get<TestTask[]>('/tasks'),
+  get: (id: number) => client.get<TestTask>(`/tasks/${id}`),
+  create: (data: Partial<TestTask>) => client.post<TestTask>('/tasks', data),
+  update: (id: number, data: Partial<TestTask>) =>
+    client.put<TestTask>(`/tasks/${id}`, data),
+  delete: (id: number) => client.delete(`/tasks/${id}`),
+}
+
+export const submissionApi = {
+  list: (taskId?: number) =>
+    client.get<Submission[]>('/submissions', { params: taskId ? { task_id: taskId } : {} }),
+  getMine: (taskId: number) =>
+    client.get<Submission>(`/submissions/task/${taskId}/mine`),
+  create: (data: Partial<Submission>) =>
+    client.post<Submission>('/submissions', data),
+  update: (id: number, data: Partial<Submission>) =>
+    client.put<Submission>(`/submissions/${id}`, data),
+}
+
+export const uploadApi = {
+  upload: (file: File, onProgress?: (percent: number) => void) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return client.post<UploadResponse>('/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (progressEvent) => {
+        if (onProgress && progressEvent.total) {
+          const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+          onProgress(percent)
+        }
+      },
+    })
+  },
+}
+
+export const statsApi = {
+  dashboard: () => client.get<DashboardStats>('/stats/dashboard'),
+}
+
+export const aiApi = {
+  generate: (data: AIGenerationRequest) =>
+    client.post<AIGenerationResponse>('/ai/generate', data),
+  getStatus: (jobId: string) =>
+    client.get<AIGenerationStatus>(`/ai/status/${jobId}`),
+}

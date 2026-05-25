@@ -1,0 +1,48 @@
+<template>
+  <div class="min-h-screen flex">
+    <aside class="w-64 bg-surface border-r border-slate-100 flex flex-col">
+      <div class="px-6 py-4 border-b border-slate-100">
+        <h1 class="text-lg font-bold text-primary">管理后台</h1>
+      </div>
+      <nav class="flex-1 p-4 space-y-1">
+        <router-link to="/admin/templates" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path.includes('/templates') ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
+          模板管理
+        </router-link>
+        <router-link to="/admin/tasks" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path.includes('/tasks') && !$route.path.includes('/submissions') ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
+          任务管理
+        </router-link>
+        <router-link to="/admin/submissions" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path === '/admin/submissions' ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
+          全部提交
+        </router-link>
+      </nav>
+      <div class="p-4 border-t border-slate-100">
+        <div class="flex items-center justify-between">
+          <span class="text-sm">{{ auth.user?.name }}</span>
+          <button @click="auth.logout" class="text-sm text-text-secondary hover:text-red-500">退出</button>
+        </div>
+      </div>
+    </aside>
+    <main class="flex-1 p-6">
+      <router-view />
+    </main>
+    <ToastContainer />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { useAuthStore } from '@/stores/auth'
+import ToastContainer from '@/components/ui/ToastContainer.vue'
+import { useSocket } from '@/composables/useSocket'
+import { useToast } from '@/composables/useToast'
+
+const auth = useAuthStore()
+const { pushToast } = useToast()
+
+useSocket('submission:updated', (data: any) => {
+  pushToast(`收到新提交（任务 #${data.task_id}）`, 'success')
+})
+
+useSocket('task:published', (data: any) => {
+  pushToast(`新任务发布：${data.title}`, 'info')
+})
+</script>

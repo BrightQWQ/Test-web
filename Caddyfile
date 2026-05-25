@@ -1,0 +1,17 @@
+:80 {
+    root * /srv
+    file_server
+    try_files {path} /index.html
+
+    handle /api/* {
+        reverse_proxy backend:8000
+    }
+
+    handle /uploads/* {
+        reverse_proxy backend:8000
+    }
+
+    handle /socket.io/* {
+        reverse_proxy backend:8000
+    }
+}

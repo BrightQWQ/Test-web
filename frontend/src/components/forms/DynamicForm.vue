@@ -1,0 +1,77 @@
+<template>
+  <div class="space-y-6">
+    <div v-for="field in fields" :key="field.id" class="space-y-1">
+      <component
+        :is="getComponent(field.type)"
+        v-model="formData[field.key]"
+        :label="field.label"
+        :required="field.required"
+        :placeholder="field.placeholder"
+        :description="field.description"
+        :options="field.options"
+        :min="field.min"
+        :max="field.max"
+        :file-type="field.type === 'audio' ? 'audio' : field.type === 'video' ? 'video' : undefined"
+        :disabled="disabled"
+      />
+    </div>
+    <slot />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import TextField from './fields/TextField.vue'
+import TextareaField from './fields/TextareaField.vue'
+import RatingField from './fields/RatingField.vue'
+import SelectField from './fields/SelectField.vue'
+import FileUploadField from './fields/FileUploadField.vue'
+import TimelineField from './fields/TimelineField.vue'
+import QwenField from './fields/QwenField.vue'
+import PromptPreviewField from './fields/PromptPreviewField.vue'
+import type { Component } from 'vue'
+
+export interface FormFieldConfig {
+  id: string
+  type: string
+  key: string
+  label: string
+  required?: boolean
+  placeholder?: string
+  description?: string
+  options?: string[]
+  min?: number
+  max?: number
+}
+
+const props = defineProps<{
+  fields: FormFieldConfig[]
+  modelValue: Record<string, any>
+  disabled?: boolean
+}>()
+
+const emit = defineEmits<{
+  'update:modelValue': [value: Record<string, any>]
+}>()
+
+const formData = computed({
+  get: () => props.modelValue,
+  set: (val) => emit('update:modelValue', val),
+})
+
+const componentMap: Record<string, Component> = {
+  text: TextField,
+  textarea: TextareaField,
+  rating: RatingField,
+  select: SelectField,
+  audio: FileUploadField,
+  video: FileUploadField,
+  timeline: TimelineField,
+  qwen: QwenField,
+  prompt: PromptPreviewField,
+}
+
+function getComponent(type: string) {
+  return componentMap[type] || TextField
+}
+</script>
