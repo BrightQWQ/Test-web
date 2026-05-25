@@ -7,7 +7,7 @@ import os
 from app.core.config import settings
 from app.core.database import engine, Base
 from app.core.socket import sio
-from app.routers import auth, templates, tasks, submissions, upload, ai, stats
+from app.routers import auth, templates, tasks, submissions, upload, ai, stats, users
 from app.utils.seed import seed_users
 
 
@@ -39,6 +39,7 @@ app.include_router(submissions.router, prefix="/api/submissions", tags=["submiss
 app.include_router(upload.router, prefix="/api/upload", tags=["upload"])
 app.include_router(ai.router, prefix="/api/ai", tags=["ai"])
 app.include_router(stats.router, prefix="/api/stats", tags=["stats"])
+app.include_router(users.router, prefix="/api/users", tags=["users"])
 
 
 @app.on_event("startup")
