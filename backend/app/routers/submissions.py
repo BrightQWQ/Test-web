@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, and_
+from sqlalchemy.orm import selectinload
 from typing import List
 
 from app.core.database import get_db
@@ -18,7 +19,11 @@ async def list_submissions(
     db: AsyncSession = Depends(get_db),
     current_user: Submission = Depends(get_current_user),
 ):
-    query = select(Submission).order_by(desc(Submission.created_at))
+    query = (
+        select(Submission)
+        .options(selectinload(Submission.user), selectinload(Submission.files))
+        .order_by(desc(Submission.created_at))
+    )
 
     if current_user.role == "tester":
         query = query.where(Submission.user_id == current_user.id)
@@ -84,6 +89,7 @@ async def get_my_submission(
         .where(
             and_(Submission.task_id == task_id, Submission.user_id == current_user.id)
         )
+        .options(selectinload(Submission.user), selectinload(Submission.files))
         .order_by(desc(Submission.created_at))
         .limit(1)
     )
@@ -100,7 +106,11 @@ async def update_submission(
     db: AsyncSession = Depends(get_db),
     current_user: Submission = Depends(get_current_user),
 ):
-    result = await db.execute(select(Submission).where(Submission.id == submission_id))
+    result = await db.execute(
+        select(Submission)
+        .where(Submission.id == submission_id)
+        .options(selectinload(Submission.user), selectinload(Submission.files))
+    )
     submission = result.scalar_one_or_none()
     if not submission:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
