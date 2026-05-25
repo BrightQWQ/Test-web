@@ -10,7 +10,7 @@
 │   │   ├── core/
 │   │   │   ├── config.py         # Pydantic Settings 配置管理
 │   │   │   ├── database.py       # SQLAlchemy 异步引擎 + Base
-│   │   │   ├── security.py       # JWT 签发与校验（python-jose）
+│   │   │   ├── security.py       # JWT 签发与校验（python-jose）+ 密码哈希（bcrypt）
 │   │   │   └── socket.py         # Socket.io 服务端单例
 │   │   ├── routers/              # REST API 路由
 │   │   │   ├── auth.py           # 认证 API（登录 / 注册 / 获取当前用户）
@@ -62,6 +62,7 @@
 │   │   │       └── fields/
 │   │   │           ├── FileUploadField.vue
 │   │   │           ├── PromptPreviewField.vue
+│   │   │           ├── QwenField.vue           # Qwen Prompt 测试字段
 │   │   │           ├── RatingField.vue
 │   │   │           ├── SelectField.vue
 │   │   │           ├── TextField.vue
@@ -84,6 +85,9 @@
 │   ├── vite.config.ts            # Vite 配置（代理 / 别名 / 构建）
 │   └── tailwind.config.js        # Tailwind 配色配置
 │
+├── start_backend.py            # 后端启动诊断脚本（预检查 + 自动启动）
+├── .env.example                  # 环境变量模板
+├── .gitignore                    # 排除规则
 ├── docker-compose.yml            # Docker Compose：backend + Caddy
 ├── Caddyfile                     # Caddy 反向代理 + 静态文件配置
 ├── Dockerfile.caddy              # Caddy 容器镜像
@@ -106,7 +110,7 @@ Submission (1) ───< SubmissionFile (N) 一份提交附带了哪些文件
 |----|--------|
 | `users` | 用户账号，role 字段区分 admin/tester/viewer |
 | `test_templates` | 测试表单模板。`schema`（JSON）存表单结构，`ui_schema`（JSON）存渲染方式。支持版本管理（修改后自动创建新版本） |
-| `test_tasks` | 测试任务实例。关联一个模板，记录发布状态、指派范围、截止时间 |
+| `test_tasks` | 测试任务实例。关联一个模板，记录发布状态、指派范围、`repeatable`（是否可重复提交）、截止时间 |
 | `submissions` | 测试员的提交记录。`data`（JSON）存动态表单数据，`status` 区分 draft/submitted |
 | `submission_files` | 上传的文件。`url` 是访问路径，`type` 是 MIME 类型 |
 | `audit_logs` | 审计日志。记录模板创建、任务发布、AI 生成请求等关键操作 |
@@ -187,16 +191,35 @@ Submission (1) ───< SubmissionFile (N) 一份提交附带了哪些文件
 
 ## 变更日志
 
-### 2026-05-25 — 功能完善（P0/P1）
+### 2026-05-25 — 功能完善与修复（P0/P1）
 
 **新增功能**：
-- **发布任务弹窗**：`frontend/src/views/admin/TasksView.vue` 增加对话框，支持选择模板、填写标题/描述，一键发布任务
-- **任务大厅提交状态**：`frontend/src/views/dashboard/TasksView.vue` 显示"已完成"/"待完成"标签，已提交任务按钮变为"查看结果"
+- **发布任务弹窗**：`admin/TasksView.vue` 增加对话框，支持选择模板、填写标题/描述，一键发布任务
+- **任务完成方式**：发布任务时可选择"单次完成"（每人只能提交一次）或"可重复完成"（允许多次提交）
+- **任务大厅提交状态**：`dashboard/TasksView.vue` 显示"已完成"/"待完成"标签，已提交任务按钮变为"查看结果"或"再次测试"
 - **Toast 实时通知**：新建 `useToast.ts` + `ToastContainer.vue`，Admin/Dashboard 布局监听 Socket.io 事件，收到新任务/新提交时自动弹出通知
 - **模板/任务删除**：`TemplatesView.vue` / `TasksView.vue` 操作列增加删除按钮，带确认对话框
 - **Viewer 权限修复**：`/admin/submissions` 路由允许 admin + viewer 访问，Dashboard 导航增加"全部提交"入口
 - **Dashboard 对接 Stats API**：前端调用 `/api/stats/dashboard` 获取聚合统计数据，替代前端自行组装
+- **Qwen Prompt 测试字段**：新建 `QwenField.vue`，在表单设计器中添加"🤖 Qwen Prompt 测试"字段，支持输入 Prompt 调用通义千问并显示结果
+- **音频波形预览**：`FileUploadField.vue` 用 wavesurfer.js 替换原生 `<audio>`，显示波形 + 播放控制 + 时间
+- **真实上传进度条**：`api/index.ts` 添加 Axios `onUploadProgress`，前端显示真实上传百分比
+- **后端异步文件写入**：`upload.py` 用 `asyncio.to_thread()` 执行文件写入，避免阻塞 FastAPI 事件循环
+- **启动诊断脚本**：新建 `start_backend.py`，启动前自动检查依赖/数据库/环境变量，有错误直接给出修复命令
+
+**修复**：
+- **数据库 eager load 修复**：`tasks.py` / `stats.py` 查询添加 `selectinload`，修复 SQLAlchemy 异步懒加载异常导致的 500 错误
+- **提交路由修复**：`submissions.py` 根据任务 `repeatable` 字段决定是否阻止重复提交；`get_my_submission` 返回最新提交
 - **编译修复**：补全 `DashboardStats` 类型导入，新增 `vite-env.d.ts` 声明 Vue 组件类型
+- **布尔开关移除**：从表单设计器移除"布尔开关"字段类型
+
+**工程化**：
+- **pycache 清理**：删除所有 `__pycache__` 和 `.pyc`，`Dockerfile` 添加 `PYTHONDONTWRITEBYTECODE=1`
+- **env 合并**：前端 `.env.development` + `.env.production` 合并为单个 `.env`
+- **新增 `.env.example`**：前后端所有环境变量模板，带注释说明
+- **新增 `.gitignore`**：排除 `__pycache__`、`.env`、`node_modules`、`uploads` 等
+- **依赖调整**：移除已停止维护的 `passlib`，改用原生 `bcrypt`（兼容性修复）
+- **requirements.txt**：新增 `dashscope>=1.20.0`（Qwen API 调用）
 
 ### 2026-05-25 — 全面技术栈重构（Vue + FastAPI）
 
@@ -295,13 +318,25 @@ DATABASE_URL=sqlite+aiosqlite:///./dev.db
 SECRET_KEY=your-secret-key-change-in-production
 CORS_ORIGINS=http://localhost:5173
 UPLOAD_DIR=uploads
+
+# Qwen AI 配置（可选，用于 Prompt 测试字段）
+QWEN_ENABLE=false
+QWEN_API_KEY=your-qwen-api-key
+QWEN_MODEL=qwen-turbo
+QWEN_MAX_TOKENS=1500
 ```
 
 前端开发时通过 Vite 代理转发 API 请求，无需额外环境变量。
 
 ### 4. 启动开发服务器
 
-**后端（端口 8000）**
+**使用启动诊断脚本（推荐）**
+```bash
+python start_backend.py
+```
+脚本会自动检查依赖、数据库表结构、环境变量，发现问题直接给出修复命令，检查通过后自动启动 uvicorn。
+
+**手动启动**
 ```bash
 cd backend
 uvicorn app.main:app --reload
