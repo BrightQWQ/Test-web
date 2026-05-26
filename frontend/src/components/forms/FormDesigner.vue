@@ -7,7 +7,7 @@
         <button
           v-for="item in fieldLibrary"
           :key="item.type"
-          @click="addField(item.type)"
+          @click="handleLibraryClick(item)"
           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left hover:bg-slate-50 transition-colors"
         >
           <span class="text-lg">{{ item.icon }}</span>
@@ -254,6 +254,7 @@ const fieldLibrary = [
   { type: 'qwen', label: 'Qwen', icon: '🤖' },
   { type: 'prompt', label: 'AI Prompt 预览', icon: '✨' },
   { type: 'preset_media', label: '预置媒体', icon: '🎯' },
+  { type: 'lyria', label: 'Lyria 生成歌曲', icon: '🎵' },
 ]
 
 function getFieldLabel(type: string) {
@@ -305,6 +306,14 @@ function generateId() {
   return `field_${Date.now()}_${idCounter}`
 }
 
+function handleLibraryClick(item: (typeof fieldLibrary)[0]) {
+  if (item.type === 'lyria') {
+    addLyriaFields()
+  } else {
+    addField(item.type)
+  }
+}
+
 function addField(type: string) {
   const field: FormFieldConfig = {
     id: generateId(),
@@ -315,6 +324,18 @@ function addField(type: string) {
     min: 1,
     max: 5,
     options: type === 'select' ? ['选项A', '选项B', '选项C'] : undefined,
+  }
+  fields.value = [...fields.value, field]
+  selectedId.value = field.id
+}
+
+function addLyriaFields() {
+  const field: FormFieldConfig = {
+    id: generateId(),
+    type: 'lyria',
+    key: 'lyria',
+    label: 'Lyria 生成歌曲',
+    required: false,
   }
   fields.value = [...fields.value, field]
   selectedId.value = field.id

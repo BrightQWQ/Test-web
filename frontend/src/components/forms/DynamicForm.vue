@@ -34,6 +34,7 @@ import TimelineField from './fields/TimelineField.vue'
 import QwenField from './fields/QwenField.vue'
 import PromptPreviewField from './fields/PromptPreviewField.vue'
 import PresetMediaField from './fields/PresetMediaField.vue'
+import LyriaField from './fields/LyriaField.vue'
 import type { Component } from 'vue'
 
 /** 表单字段配置接口 */
@@ -79,6 +80,7 @@ const componentMap: Record<string, Component> = {
   qwen: QwenField,
   prompt: PromptPreviewField,
   preset_media: PresetMediaField,
+  lyria: LyriaField,
 }
 
 /** 根据字段类型返回对应的 Vue 组件 */

@@ -44,10 +44,10 @@ export const useAuthStore = defineStore('auth', () => {
     await fetchUser()
   }
 
-  /** 登出：清除用户状态和本地 token。 */
+  /** 登出：清除用户状态和所有本地缓存。 */
   function logout() {
     user.value = null
-    localStorage.removeItem('token')
+    localStorage.clear()
   }
 
   return {

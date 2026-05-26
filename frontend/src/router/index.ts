@@ -13,6 +13,7 @@ import { useAuthStore } from '@/stores/auth'
  * 1. 自动恢复登录状态（localStorage 有 token 时调用 /auth/me）
  * 2. 拦截未登录用户到登录页
  * 3. 按角色拦截无权访问的路由
+ * 4. 根路由 / 按角色智能跳转
  */
 const router = createRouter({
   history: createWebHistory(),
@@ -21,11 +22,13 @@ const router = createRouter({
       path: '/login',
       name: 'Login',
       component: () => import('@/views/LoginView.vue'),
-      meta: { public: true },  // 标记为公开路由，不需要登录
+      meta: { public: true },
     },
     {
       path: '/',
-      redirect: '/dashboard',
+      name: 'Root',
+      component: () => import('@/views/LoginView.vue'),
+      meta: { public: true },
     },
     {
       path: '/dashboard',
@@ -87,7 +90,7 @@ const router = createRouter({
           path: 'submissions',
           name: 'AdminResults',
           component: () => import('@/views/admin/AllSubmissionsView.vue'),
-          meta: { requiresRole: ['admin', 'viewer'] },  // Admin 和 Viewer 均可访问
+          meta: { requiresRole: ['admin', 'viewer'] },
         },
         {
           path: 'users',
@@ -100,7 +103,7 @@ const router = createRouter({
   ],
 })
 
-/** 全局导航守卫：登录状态恢复 + 权限校验。 */
+/** 全局导航守卫：登录状态恢复 + 权限校验 + 根路由智能跳转。 */
 router.beforeEach(async (to, _from, next) => {
   const auth = useAuthStore()
 
@@ -112,6 +115,17 @@ router.beforeEach(async (to, _from, next) => {
   // 未登录且访问非公开路由，重定向到登录页
   if (!to.meta.public && !auth.isAuthenticated) {
     return next('/login')
+  }
+
+  // 根路由 / 按角色智能跳转
+  if (to.path === '/') {
+    if (!auth.isAuthenticated) {
+      return next('/login')
+    }
+    if (auth.isAdmin) {
+      return next('/admin/templates')
+    }
+    return next('/dashboard')
   }
 
   // 角色权限校验：无权限则重定向到看板
