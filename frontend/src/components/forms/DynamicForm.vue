@@ -12,6 +12,7 @@
         :min="field.min"
         :max="field.max"
         :file-type="field.type === 'audio' ? 'audio' : field.type === 'video' ? 'video' : undefined"
+        :preset-file="field.type === 'preset_media' ? field.presetFile : undefined"
         :disabled="disabled"
       />
     </div>
@@ -29,6 +30,7 @@ import FileUploadField from './fields/FileUploadField.vue'
 import TimelineField from './fields/TimelineField.vue'
 import QwenField from './fields/QwenField.vue'
 import PromptPreviewField from './fields/PromptPreviewField.vue'
+import PresetMediaField from './fields/PresetMediaField.vue'
 import type { Component } from 'vue'
 
 export interface FormFieldConfig {
@@ -42,6 +44,7 @@ export interface FormFieldConfig {
   options?: string[]
   min?: number
   max?: number
+  presetFile?: { url: string; type: string; filename: string }
 }
 
 const props = defineProps<{
@@ -69,6 +72,7 @@ const componentMap: Record<string, Component> = {
   timeline: TimelineField,
   qwen: QwenField,
   prompt: PromptPreviewField,
+  preset_media: PresetMediaField,
 }
 
 function getComponent(type: string) {

@@ -45,6 +45,7 @@ class TestTemplateBase(BaseModel):
     description: Optional[str] = None
     schema: Any
     ui_schema: Optional[Any] = None
+    preset_media: Optional[Any] = None
 
 
 class TestTemplateCreate(TestTemplateBase):
@@ -56,6 +57,7 @@ class TestTemplateUpdate(BaseModel):
     description: Optional[str] = None
     schema: Optional[Any] = None
     ui_schema: Optional[Any] = None
+    preset_media: Optional[Any] = None
 
 
 class TestTemplateResponse(TestTemplateBase):

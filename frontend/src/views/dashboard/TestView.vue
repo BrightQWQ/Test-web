@@ -19,7 +19,14 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card space-y-4">
+      <!-- 预置媒体 -->
+      <div v-if="presetMedia">
+        <div class="text-sm font-medium mb-2">🎯 参考媒体</div>
+        <video v-if="presetMedia.type?.startsWith('video/')" :src="fullUrl(presetMedia.url)" controls class="w-full max-h-64 rounded" />
+        <audio v-else-if="presetMedia.type?.startsWith('audio/')" :src="fullUrl(presetMedia.url)" controls class="w-full" />
+      </div>
+
       <DynamicForm v-if="fields.length" :fields="fields" v-model="formData" />
       <p v-else class="text-text-secondary">该任务暂无表单配置</p>
     </div>
@@ -44,6 +51,13 @@ const saving = ref(false)
 const autoSaveStatus = ref('')
 const saveSuccess = ref(false)
 let saveSuccessTimer: ReturnType<typeof setTimeout> | null = null
+
+const presetMedia = computed(() => task.value?.template?.preset_media || null)
+
+function fullUrl(url: string): string {
+  if (!url) return ''
+  return url.startsWith('http') ? url : window.location.origin + url
+}
 
 const canSubmit = computed(() => {
   if (!fields.value.length) return false

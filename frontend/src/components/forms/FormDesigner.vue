@@ -49,7 +49,56 @@
               </button>
             </div>
           </div>
-          <div class="opacity-50 pointer-events-none">
+
+          <!-- 预置媒体字段的上传/预览 -->
+          <div v-if="field.type === 'preset_media'" @click.stop
+            class="bg-slate-50 rounded p-3 space-y-2"
+          >
+            <div v-if="!field.presetFile">
+              <input
+                type="file"
+                accept="audio/*,video/*"
+                class="hidden"
+                :ref="(el) => setPresetInputRef(field.id, el as HTMLInputElement)"
+                @change="handlePresetUpload(field.id, $event)"
+              />
+              <div class="text-center py-3">
+                <p class="text-xs text-text-secondary mb-2">上传音频或视频，测试员将直接播放</p>
+                <button
+                  @click="presetInputRefs[field.id]?.click()"
+                  :disabled="uploadingPresetId === field.id"
+                  class="btn-primary text-sm"
+                >
+                  {{ uploadingPresetId === field.id ? '上传中...' : '选择文件' }}
+                </button>
+              </div>
+            </div>
+            <div v-else class="space-y-2">
+              <video
+                v-if="field.presetFile.type?.startsWith('video/')"
+                :src="fullUrl(field.presetFile.url)"
+                controls
+                class="w-full max-h-48 rounded"
+              />
+              <audio
+                v-else-if="field.presetFile.type?.startsWith('audio/')"
+                :src="fullUrl(field.presetFile.url)"
+                controls
+                class="w-full"
+              />
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-text-secondary">{{ field.presetFile.filename }}</span>
+                <button
+                  @click="removePresetFile(field.id)"
+                  class="text-xs text-red-500 hover:underline"
+                >
+                  移除
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div v-else class="opacity-50 pointer-events-none">
             <DynamicForm :fields="[field]" v-model="previewData" disabled />
           </div>
         </div>
@@ -103,6 +152,45 @@
             placeholder="每行一个选项"
           />
         </div>
+
+        <!-- 预置媒体属性面板 -->
+        <div v-if="selectedField.type === 'preset_media'">
+          <label class="block text-xs font-medium text-text-secondary mb-1">预置媒体文件</label>
+          <div v-if="selectedField.presetFile">
+            <video
+              v-if="selectedField.presetFile.type?.startsWith('video/')"
+              :src="fullUrl(selectedField.presetFile.url)"
+              controls
+              class="w-full max-h-32 rounded mb-2"
+            />
+            <audio
+              v-else-if="selectedField.presetFile.type?.startsWith('audio/')"
+              :src="fullUrl(selectedField.presetFile.url)"
+              controls
+              class="w-full mb-2"
+            />
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-text-secondary truncate">{{ selectedField.presetFile.filename }}</span>
+              <button @click="removePresetFile(selectedField.id)" class="text-xs text-red-500 hover:underline">移除</button>
+            </div>
+          </div>
+          <div v-else class="text-center py-3">
+            <input
+              type="file"
+              accept="audio/*,video/*"
+              class="hidden"
+              :ref="(el) => setPresetInputRef(selectedField.id, el as HTMLInputElement)"
+              @change="handlePresetUpload(selectedField.id, $event)"
+            />
+            <button
+              @click="presetInputRefs[selectedField.id]?.click()"
+              :disabled="uploadingPresetId === selectedField.id"
+              class="btn-primary text-sm"
+            >
+              {{ uploadingPresetId === selectedField.id ? '上传中...' : '上传媒体' }}
+            </button>
+          </div>
+        </div>
       </div>
       <p v-else class="p-4 text-sm text-text-secondary">点击画布中的字段进行配置</p>
     </aside>
@@ -125,6 +213,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import DynamicForm, { type FormFieldConfig } from './DynamicForm.vue'
+import { uploadApi } from '@/api'
 
 const props = defineProps<{
   modelValue: FormFieldConfig[]
@@ -139,6 +228,8 @@ const fields = computed({
   set: (val) => emit('update:modelValue', val),
 })
 
+const presetInputRefs = ref<Record<string, HTMLInputElement | null>>({})
+const uploadingPresetId = ref<string | null>(null)
 const selectedId = ref<string | null>(null)
 const showPreview = ref(false)
 const previewData = ref<Record<string, any>>({})
@@ -162,6 +253,7 @@ const fieldLibrary = [
   { type: 'timeline', label: '时间轴标记', icon: '⏱️' },
   { type: 'qwen', label: 'Qwen Prompt 测试', icon: '🤖' },
   { type: 'prompt', label: 'AI Prompt 预览', icon: '✨' },
+  { type: 'preset_media', label: '预置媒体', icon: '🎯' },
 ]
 
 function getFieldLabel(type: string) {
@@ -170,6 +262,41 @@ function getFieldLabel(type: string) {
 
 function getFieldIcon(type: string) {
   return fieldLibrary.find((f) => f.type === type)?.icon || '📦'
+}
+
+function fullUrl(url: string): string {
+  if (!url) return ''
+  return url.startsWith('http') ? url : window.location.origin + url
+}
+
+function setPresetInputRef(fieldId: string, el: HTMLInputElement | null) {
+  presetInputRefs.value[fieldId] = el
+}
+
+async function handlePresetUpload(fieldId: string, e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  uploadingPresetId.value = fieldId
+  try {
+    const { data } = await uploadApi.upload(file)
+    const field = fields.value.find((f) => f.id === fieldId)
+    if (field) {
+      field.presetFile = data
+    }
+  } catch {
+    alert('上传失败')
+  } finally {
+    uploadingPresetId.value = null
+    const input = presetInputRefs.value[fieldId]
+    if (input) input.value = ''
+  }
+}
+
+function removePresetFile(fieldId: string) {
+  const field = fields.value.find((f) => f.id === fieldId)
+  if (field) {
+    field.presetFile = undefined
+  }
 }
 
 let idCounter = 0
@@ -200,6 +327,7 @@ function deleteField(idx: number) {
   if (selectedId.value === removed.id) {
     selectedId.value = null
   }
+  delete presetInputRefs.value[removed.id]
 }
 
 function moveField(idx: number, dir: number) {
@@ -212,7 +340,9 @@ function moveField(idx: number, dir: number) {
 
 function updateOptions(text: string) {
   if (!selectedField.value) return
-  const opts = text.split(/\n|,/).map((s) => s.trim()).filter(Boolean)
+  const opts = text.split(/\n|,/)
+    .map((s) => s.trim())
+    .filter(Boolean)
   selectedField.value.options = opts
 }
 </script>

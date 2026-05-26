@@ -63,6 +63,7 @@
 │   │   │       ├── FormDesigner.vue      # 可视化模板设计器
 │   │   │       └── fields/
 │   │   │           ├── FileUploadField.vue
+│   │   │           ├── PresetMediaField.vue    # 预置媒体字段（管理员上传，测试员直接播放）
 │   │   │           ├── PromptPreviewField.vue
 │   │   │           ├── QwenField.vue           # Qwen Prompt 测试字段
 │   │   │           ├── RatingField.vue
@@ -207,10 +208,15 @@ Submission (1) ───< SubmissionFile (N) 一份提交附带了哪些文件
 - `admin/LayoutView.vue` 左下角添加主题切换圆点
 
 **人员管理**：
-- 后端新增 `users.py`：管理员可列出全部用户、创建新用户（测试员/观察员/管理员）
+- 后端新增 `users.py`：管理员可列出全部用户、创建新用户（测试员/观察员/管理员）、删除用户
 - 前端新增 `UsersView.vue`：用户列表表格 + 新增弹窗 + 删除操作
-- `LayoutView.vue` 导航增加"人员管理"入口
+- `LayoutView.vue` 导航"测试者管理"改名为"人员管理"
 - **删除权限**：仅超级管理员（ID=4 / 筱绯QWQ）可删除人员，后端 `require_super_admin` 校验，前端按钮按用户 ID 显隐
+
+**预置媒体（字段级）**：
+- `FormDesigner.vue` 字段库新增"🎯 预置媒体"字段类型，可拖到画布任意位置
+- `PresetMediaField.vue` 新建组件：管理员在设计时上传音频/视频，测试员端直接播放（不可上传）
+- 画布内点击预置媒体字段即可上传/移除文件，属性面板也支持上传管理
 
 **测试结果优化**：
 - "全部提交"改名为"测试结果"，弹窗支持直接预览视频/音频/图片

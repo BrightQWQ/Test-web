@@ -32,6 +32,7 @@ class TestTemplate(Base):
     description = Column(Text, nullable=True)
     schema = Column(JSON, nullable=False, default=dict)
     ui_schema = Column(JSON, nullable=True)
+    preset_media = Column(JSON, nullable=True)
     version = Column(Integer, nullable=False, default=1)
     created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), default=now_utc)
