@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-bold">测试者管理</h1>
-      <button @click="showForm = true" class="btn-primary">+ 新增测试者</button>
+      <h1 class="text-2xl font-bold">人员管理</h1>
+      <button @click="showForm = true" class="btn-primary">+ 新增人员</button>
     </div>
 
     <div v-if="loading" class="text-text-secondary">加载中...</div>
@@ -16,6 +16,7 @@
             <th class="text-left px-4 py-3 font-medium text-text-secondary">邮箱</th>
             <th class="text-left px-4 py-3 font-medium text-text-secondary">角色</th>
             <th class="text-left px-4 py-3 font-medium text-text-secondary">创建时间</th>
+            <th class="text-left px-4 py-3 font-medium text-text-secondary">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -27,9 +28,20 @@
               <span class="text-xs px-2 py-1 rounded" :class="roleClass(u.role)">{{ roleLabel(u.role) }}</span>
             </td>
             <td class="px-4 py-3 text-text-secondary">{{ formatDate(u.created_at) }}</td>
+            <td class="px-4 py-3">
+              <button
+                v-if="auth.user?.id === 4 && u.id !== auth.user?.id"
+                @click="handleDelete(u)"
+                class="text-xs text-red-500 hover:text-red-600 hover:underline"
+              >
+                删除
+              </button>
+              <span v-else-if="u.id === auth.user?.id" class="text-xs text-text-secondary">当前账号</span>
+              <span v-else class="text-xs text-text-secondary">—</span>
+            </td>
           </tr>
           <tr v-if="users.length === 0">
-            <td colspan="5" class="px-4 py-8 text-center text-text-secondary">暂无用户</td>
+            <td colspan="6" class="px-4 py-8 text-center text-text-secondary">暂无用户</td>
           </tr>
         </tbody>
       </table>
@@ -38,7 +50,7 @@
     <!-- 新增用户弹窗 -->
     <div v-if="showForm" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" @click.self="showForm = false">
       <div class="card w-full max-w-md">
-        <h2 class="text-lg font-bold mb-4">新增测试者</h2>
+        <h2 class="text-lg font-bold mb-4">新增人员</h2>
         <form @submit.prevent="handleCreate" class="space-y-4">
           <div>
             <label class="block text-sm font-medium mb-1">姓名</label>
@@ -57,6 +69,7 @@
             <select v-model="form.role" class="input">
               <option value="tester">测试员</option>
               <option value="viewer">观察员</option>
+              <option value="admin">管理员</option>
             </select>
           </div>
           <p v-if="error" class="text-red-500 text-sm">{{ error }}</p>
@@ -74,9 +87,11 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import { userApi } from '@/api'
 import type { User } from '@/types'
 
+const auth = useAuthStore()
 const users = ref<User[]>([])
 const loading = ref(false)
 const showForm = ref(false)
@@ -129,6 +144,16 @@ async function handleCreate() {
     error.value = err.response?.data?.detail || '创建失败'
   } finally {
     creating.value = false
+  }
+}
+
+async function handleDelete(u: User) {
+  if (!confirm(`确定要删除用户 "${u.name}" 吗？此操作不可撤销。`)) return
+  try {
+    await userApi.delete(u.id)
+    await loadUsers()
+  } catch (err: any) {
+    alert(err.response?.data?.detail || '删除失败')
   }
 }
 

@@ -15,7 +15,7 @@
           测试结果
         </router-link>
         <router-link to="/admin/users" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path === '/admin/users' ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
-          测试者管理
+          人员管理
         </router-link>
       </nav>
       <div class="p-4 border-t border-slate-100 space-y-3">
@@ -35,7 +35,7 @@
         </div>
         <div class="flex items-center justify-between">
           <span class="text-sm">{{ auth.user?.name }}</span>
-          <button @click="auth.logout" class="text-sm text-text-secondary hover:text-red-500">退出</button>
+          <button @click="handleLogout" class="text-sm text-text-secondary hover:text-red-500">退出</button>
         </div>
       </div>
     </aside>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import ToastContainer from '@/components/ui/ToastContainer.vue'
 import { useSocket } from '@/composables/useSocket'
@@ -54,8 +55,14 @@ import { useToast } from '@/composables/useToast'
 import { useTheme } from '@/composables/useTheme'
 
 const auth = useAuthStore()
+const router = useRouter()
 const { pushToast } = useToast()
 const { themes, currentTheme } = useTheme()
+
+function handleLogout() {
+  auth.logout()
+  router.push('/login')
+}
 
 useSocket('submission:updated', (data: any) => {
   pushToast(`收到新提交（任务 #${data.task_id}）`, 'success')

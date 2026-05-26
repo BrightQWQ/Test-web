@@ -25,6 +25,7 @@ export const authApi = {
 export const userApi = {
   list: () => client.get<User[]>('/users'),
   create: (data: UserCreatePayload) => client.post<User>('/users', data),
+  delete: (id: number) => client.delete(`/users/${id}`),
 }
 
 export const templateApi = {

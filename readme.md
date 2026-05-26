@@ -14,6 +14,7 @@
 │   │   │   └── socket.py         # Socket.io 服务端单例
 │   │   ├── routers/              # REST API 路由
 │   │   │   ├── auth.py           # 认证 API（登录 / 注册 / 获取当前用户）
+│   │   │   ├── users.py          # 用户管理 API（列表 / 创建，仅管理员）
 │   │   │   ├── templates.py      # 模板 CRUD API
 │   │   │   ├── tasks.py          # 任务 CRUD + 发布/关闭 API
 │   │   │   ├── submissions.py    # 提交记录 API
@@ -52,7 +53,8 @@
 │   │   │       ├── TemplateEditView.vue
 │   │   │       ├── TasksView.vue
 │   │   │       ├── SubmissionsView.vue
-│   │   │       └── AllSubmissionsView.vue
+│   │   │       ├── AllSubmissionsView.vue
+│   │   │       └── UsersView.vue           # 人员管理（新增/查看/删除用户）
 │   │   ├── components/
 │   │   │   ├── ui/
 │   │   │   │   └── ToastContainer.vue  # Toast 通知列表
@@ -77,7 +79,8 @@
 │   │   │   └── index.ts          # Socket.io 客户端单例
 │   │   ├── composables/
 │   │   │   ├── useSocket.ts      # Socket.io Vue Composable
-│   │   │   └── useToast.ts       # Toast 状态管理
+│   │   │   ├── useToast.ts       # Toast 状态管理
+│   │   │   └── useTheme.ts       # 主题切换（4套配色）
 │   │   ├── types/
 │   │   │   └── index.ts          # TypeScript 类型定义
 │   │   └── utils/
@@ -137,7 +140,7 @@ Submission (1) ───< SubmissionFile (N) 一份提交附带了哪些文件
 
 ## 配色方案
 
-清新天青 + 薄荷绿主题：
+清新天青 + 薄荷绿主题，支持 4 套主题色一键切换：
 
 | 用途 | 色值 |
 |------|------|
@@ -148,6 +151,8 @@ Submission (1) ───< SubmissionFile (N) 一份提交附带了哪些文件
 | 点缀色 | `#FB923C`（暖橙，仅重要按钮） |
 | 主文字 | `#1E293B` |
 | 次要文字 | `#64748B` |
+
+**主题切换**：管理后台左下角提供 4 色主题切换（天蓝 / 翠绿 / 紫罗兰 / 暖橙），通过 CSS 变量实时切换，偏好保存在 localStorage。
 
 ---
 
@@ -190,6 +195,36 @@ Submission (1) ───< SubmissionFile (N) 一份提交附带了哪些文件
 ---
 
 ## 变更日志
+
+### 2026-05-26 — UI 改版与功能增强
+
+**登录页改版**：
+- `LoginView.vue` 全新深色发光登录界面：渐变背景 + 半透明卡片 + 浮动标签输入框 + 四周扫光动画按钮
+
+**主题切换**：
+- `tailwind.config.js` / `style.css`：`primary` 颜色改用 CSS 变量，支持 4 套主题（蓝/绿/紫/橙）
+- `useTheme.ts`：主题状态管理，localStorage 持久化
+- `admin/LayoutView.vue` 左下角添加主题切换圆点
+
+**人员管理**：
+- 后端新增 `users.py`：管理员可列出全部用户、创建新用户（测试员/观察员/管理员）
+- 前端新增 `UsersView.vue`：用户列表表格 + 新增弹窗 + 删除操作
+- `LayoutView.vue` 导航增加"人员管理"入口
+- **删除权限**：仅超级管理员（ID=4 / 筱绯QWQ）可删除人员，后端 `require_super_admin` 校验，前端按钮按用户 ID 显隐
+
+**测试结果优化**：
+- "全部提交"改名为"测试结果"，弹窗支持直接预览视频/音频/图片
+- `AllSubmissionsView.vue` 详情弹窗遍历表单 data，文件字段直接渲染播放器，文本直接显示
+
+**交互优化**：
+- `FileUploadField.vue`：音频改用原生 `<audio>` 控件，视频增加 `max-h-96` 尺寸限制
+- `TestView.vue`：保存草稿按钮添加"保存成功~"绿色反馈动画（持续 3 秒）
+- 退出登录后自动跳转回登录页（`dashboard/LayoutView.vue` + `admin/LayoutView.vue`）
+- 数据看板隐藏"模板数"卡片（非 admin 角色）
+- 提交状态显示中文（草稿 / 已提交）
+- `submit()` 流程修复：草稿保存失败时不再静默跳过，会提示"保存失败，无法提交"
+
+---
 
 ### 2026-05-25 — 功能完善与修复（P0/P1）
 

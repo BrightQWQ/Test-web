@@ -21,7 +21,7 @@
             <td class="px-4 py-3">{{ s.user?.name || s.user_id }}</td>
             <td class="px-4 py-3">
               <span class="text-xs px-2 py-0.5 rounded" :class="s.status === 'submitted' ? 'bg-accent/10 text-accent' : 'bg-primary/10 text-primary'">
-                {{ s.status }}
+                {{ s.status === 'submitted' ? '已提交' : '草稿' }}
               </span>
             </td>
             <td class="px-4 py-3 text-text-secondary">{{ formatDate(s.created_at) }}</td>

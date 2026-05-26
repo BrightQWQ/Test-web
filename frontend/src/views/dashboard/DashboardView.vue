@@ -1,7 +1,7 @@
 <template>
   <div>
     <h2 class="text-xl font-bold mb-6">数据看板</h2>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8" :class="auth.isAdmin ? 'lg:grid-cols-3' : ''">
       <div class="card">
         <p class="text-sm text-text-secondary">总任务数</p>
         <p class="text-3xl font-bold text-primary">{{ stats?.total_tasks || 0 }}</p>
@@ -10,7 +10,7 @@
         <p class="text-sm text-text-secondary">总提交数</p>
         <p class="text-3xl font-bold text-accent">{{ stats?.total_submissions || 0 }}</p>
       </div>
-      <div class="card">
+      <div v-if="auth.isAdmin" class="card">
         <p class="text-sm text-text-secondary">模板数</p>
         <p class="text-3xl font-bold text-warm">{{ stats?.total_templates || 0 }}</p>
       </div>
@@ -43,10 +43,12 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import type { DashboardStats } from '@/types'
 import { statsApi } from '@/api'
 import { formatDate } from '@/utils/format'
 
+const auth = useAuthStore()
 const stats = ref<DashboardStats | null>(null)
 
 onMounted(async () => {

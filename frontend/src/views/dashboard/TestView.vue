@@ -78,8 +78,8 @@ watch(formData, () => {
   }, 2000)
 }, { deep: true })
 
-async function saveDraft(silent = false) {
-  if (!taskId.value) return
+async function saveDraft(silent = false): Promise<boolean> {
+  if (!taskId.value) return false
   saving.value = true
   try {
     const payload = {
@@ -102,8 +102,11 @@ async function saveDraft(silent = false) {
         saveSuccess.value = false
       }, 3000)
     }
+    return true
   } catch (e: any) {
-    if (!silent) alert(e.response?.data?.detail || '保存失败')
+    const msg = e.response?.data?.detail || '保存失败'
+    if (!silent) alert(msg)
+    return false
   } finally {
     saving.value = false
   }
@@ -111,8 +114,11 @@ async function saveDraft(silent = false) {
 
 async function submit() {
   if (!confirm('提交后不可修改，确认提交？')) return
-  await saveDraft(true)
-  if (!submission.value) return
+  const ok = await saveDraft(true)
+  if (!ok || !submission.value) {
+    alert('保存失败，无法提交')
+    return
+  }
   saving.value = true
   try {
     await submissionApi.update(submission.value.id, {

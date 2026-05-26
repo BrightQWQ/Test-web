@@ -19,7 +19,7 @@
         <span v-if="auth.isAdmin" class="text-xs bg-primary/10 text-primary px-2 py-1 rounded">管理员</span>
         <span v-else-if="auth.isViewer" class="text-xs bg-warm/10 text-warm px-2 py-1 rounded">观察员</span>
         <span class="text-sm text-text-secondary">{{ auth.user?.name }}</span>
-        <button @click="auth.logout" class="text-sm text-text-secondary hover:text-red-500">退出</button>
+        <button @click="handleLogout" class="text-sm text-text-secondary hover:text-red-500">退出</button>
       </div>
     </header>
     <main class="p-6">
@@ -30,13 +30,20 @@
 </template>
 
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import ToastContainer from '@/components/ui/ToastContainer.vue'
 import { useSocket } from '@/composables/useSocket'
 import { useToast } from '@/composables/useToast'
 
 const auth = useAuthStore()
+const router = useRouter()
 const { pushToast } = useToast()
+
+function handleLogout() {
+  auth.logout()
+  router.push('/login')
+}
 
 useSocket('task:published', (data: any) => {
   pushToast(`新任务发布：${data.title}`, 'info')
