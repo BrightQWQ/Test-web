@@ -1,3 +1,19 @@
+:root {
+  --color-primary-rgb: 14 165 233;
+}
+
+[data-theme="green"] {
+  --color-primary-rgb: 16 185 129;
+}
+
+[data-theme="purple"] {
+  --color-primary-rgb: 139 92 246;
+}
+
+[data-theme="orange"] {
+  --color-primary-rgb: 249 115 22;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -12,7 +28,10 @@ body {
 }
 
 .btn-primary {
-  @apply bg-primary text-white px-4 py-2 rounded-lg hover:bg-sky-600 transition-colors;
+  @apply bg-primary text-white px-4 py-2 rounded-lg transition-colors;
+}
+.btn-primary:hover {
+  filter: brightness(0.85);
 }
 
 .btn-accent {

@@ -7,7 +7,14 @@
       </div>
       <div class="flex items-center gap-3">
         <span v-if="autoSaveStatus" class="text-xs text-text-secondary">{{ autoSaveStatus }}</span>
-        <button @click="saveDraft" :disabled="saving" class="btn-primary text-sm">保存草稿</button>
+        <button
+          @click="saveDraft"
+          :disabled="saving"
+          class="text-sm px-4 py-2 rounded-lg transition-all duration-300"
+          :class="saveSuccess ? 'bg-accent text-white' : 'btn-primary'"
+        >
+          {{ saveSuccess ? '保存成功~' : '保存草稿' }}
+        </button>
         <button @click="submit" :disabled="saving || !canSubmit" class="btn-accent text-sm">提交结果</button>
       </div>
     </div>
@@ -35,6 +42,8 @@ const formData = ref<Record<string, any>>({})
 const submission = ref<Submission | null>(null)
 const saving = ref(false)
 const autoSaveStatus = ref('')
+const saveSuccess = ref(false)
+let saveSuccessTimer: ReturnType<typeof setTimeout> | null = null
 
 const canSubmit = computed(() => {
   if (!fields.value.length) return false
@@ -85,7 +94,14 @@ async function saveDraft(silent = false) {
       const { data } = await submissionApi.create(payload)
       submission.value = data
     }
-    if (!silent) autoSaveStatus.value = '已保存'
+    if (!silent) {
+      autoSaveStatus.value = '已保存'
+      saveSuccess.value = true
+      if (saveSuccessTimer) clearTimeout(saveSuccessTimer)
+      saveSuccessTimer = setTimeout(() => {
+        saveSuccess.value = false
+      }, 3000)
+    }
   } catch (e: any) {
     if (!silent) alert(e.response?.data?.detail || '保存失败')
   } finally {

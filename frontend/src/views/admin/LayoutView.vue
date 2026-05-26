@@ -12,10 +12,27 @@
           任务管理
         </router-link>
         <router-link to="/admin/submissions" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path === '/admin/submissions' ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
-          全部提交
+          测试结果
+        </router-link>
+        <router-link to="/admin/users" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path === '/admin/users' ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
+          测试者管理
         </router-link>
       </nav>
-      <div class="p-4 border-t border-slate-100">
+      <div class="p-4 border-t border-slate-100 space-y-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-text-secondary">主题</span>
+          <div class="flex gap-2">
+            <button
+              v-for="t in themes"
+              :key="t.name"
+              @click="currentTheme = t.name"
+              :title="t.label"
+              class="w-5 h-5 rounded-full border-2 transition-all"
+              :class="currentTheme === t.name ? 'border-text-primary scale-110' : 'border-transparent hover:scale-105'"
+              :style="{ backgroundColor: t.color }"
+            />
+          </div>
+        </div>
         <div class="flex items-center justify-between">
           <span class="text-sm">{{ auth.user?.name }}</span>
           <button @click="auth.logout" class="text-sm text-text-secondary hover:text-red-500">退出</button>
@@ -34,9 +51,11 @@ import { useAuthStore } from '@/stores/auth'
 import ToastContainer from '@/components/ui/ToastContainer.vue'
 import { useSocket } from '@/composables/useSocket'
 import { useToast } from '@/composables/useToast'
+import { useTheme } from '@/composables/useTheme'
 
 const auth = useAuthStore()
 const { pushToast } = useToast()
+const { themes, currentTheme } = useTheme()
 
 useSocket('submission:updated', (data: any) => {
   pushToast(`收到新提交（任务 #${data.task_id}）`, 'success')

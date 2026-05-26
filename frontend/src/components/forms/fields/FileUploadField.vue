@@ -30,22 +30,18 @@
         <span class="text-sm truncate">{{ modelValue.filename || '已上传文件' }}</span>
         <button v-if="!disabled" @click="$emit('update:modelValue', undefined)" class="text-red-500 text-xs hover:underline">删除</button>
       </div>
-      <div v-if="fileType === 'audio'" class="space-y-2">
-        <div ref="waveContainer" class="w-full rounded bg-slate-50 cursor-pointer" />
-        <div class="flex items-center gap-3">
-          <button
-            type="button"
-            @click="togglePlay"
-            class="w-8 h-8 flex items-center justify-center rounded-full bg-primary text-white text-xs hover:bg-sky-600 transition-colors"
-          >
-            {{ isPlaying ? '⏸' : '▶' }}
-          </button>
-          <span class="text-xs text-text-secondary">
-            {{ formatTime(currentTime) }} / {{ formatTime(duration) }}
-          </span>
-        </div>
-      </div>
-      <video v-else-if="fileType === 'video'" :src="modelValue.url" controls class="w-full rounded" />
+      <audio
+        v-if="fileType === 'audio'"
+        ref="audioEl"
+        :src="fullUrl"
+        controls
+        class="w-full"
+        @play="isPlaying = true"
+        @pause="isPlaying = false"
+        @timeupdate="onTimeUpdate"
+        @loadedmetadata="onLoadedMetadata"
+      />
+      <video v-else-if="fileType === 'video'" :src="fullUrl" controls class="w-full max-h-96 rounded object-contain" />
     </div>
 
     <p v-if="description" class="text-xs text-text-secondary">{{ description }}</p>
@@ -53,8 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onUnmounted, nextTick } from 'vue'
-import WaveSurfer from 'wavesurfer.js'
+import { ref, computed } from 'vue'
 import { uploadApi } from '@/api'
 import type { UploadResponse } from '@/types'
 
@@ -74,11 +69,17 @@ const emit = defineEmits<{
 const fileInput = ref<HTMLInputElement | null>(null)
 const uploading = ref(false)
 const progress = ref(0)
-const waveContainer = ref<HTMLDivElement | null>(null)
+const audioEl = ref<HTMLAudioElement | null>(null)
 const isPlaying = ref(false)
 const currentTime = ref(0)
 const duration = ref(0)
-let waveSurfer: WaveSurfer | null = null
+
+const fullUrl = computed(() => {
+  if (!props.modelValue?.url) return ''
+  return props.modelValue.url.startsWith('http')
+    ? props.modelValue.url
+    : window.location.origin + props.modelValue.url
+})
 
 const acceptTypes = computed(() => {
   if (props.fileType === 'audio') return 'audio/*'
@@ -86,58 +87,16 @@ const acceptTypes = computed(() => {
   return 'audio/*,video/*'
 })
 
-function destroyWaveSurfer() {
-  if (waveSurfer) {
-    waveSurfer.destroy()
-    waveSurfer = null
+function onTimeUpdate() {
+  if (audioEl.value) {
+    currentTime.value = audioEl.value.currentTime
   }
-  isPlaying.value = false
-  currentTime.value = 0
-  duration.value = 0
 }
 
-async function initWaveSurfer() {
-  destroyWaveSurfer()
-  if (!waveContainer.value || !props.modelValue?.url) return
-
-  await nextTick()
-
-  waveSurfer = WaveSurfer.create({
-    container: waveContainer.value,
-    waveColor: '#bae6fd',
-    progressColor: '#0ea5e9',
-    cursorColor: '#1e293b',
-    barWidth: 2,
-    barGap: 1,
-    barRadius: 2,
-    height: 80,
-    url: props.modelValue.url,
-  })
-
-  waveSurfer.on('ready', () => {
-    duration.value = waveSurfer?.getDuration() || 0
-  })
-
-  waveSurfer.on('play', () => {
-    isPlaying.value = true
-  })
-
-  waveSurfer.on('pause', () => {
-    isPlaying.value = false
-  })
-
-  waveSurfer.on('timeupdate', (time: number) => {
-    currentTime.value = time
-  })
-
-  waveSurfer.on('interaction', () => {
-    waveSurfer?.play()
-  })
-}
-
-function togglePlay() {
-  if (!waveSurfer) return
-  waveSurfer.playPause()
+function onLoadedMetadata() {
+  if (audioEl.value) {
+    duration.value = audioEl.value.duration
+  }
 }
 
 function formatTime(seconds: number): string {
@@ -145,22 +104,6 @@ function formatTime(seconds: number): string {
   const s = Math.floor(seconds % 60)
   return `${m}:${s.toString().padStart(2, '0')}`
 }
-
-watch(
-  () => props.modelValue?.url,
-  (url) => {
-    if (url && props.fileType === 'audio') {
-      initWaveSurfer()
-    } else {
-      destroyWaveSurfer()
-    }
-  },
-  { immediate: true }
-)
-
-onUnmounted(() => {
-  destroyWaveSurfer()
-})
 
 async function uploadFile(file: File) {
   uploading.value = true

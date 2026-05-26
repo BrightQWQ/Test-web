@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: '#0EA5E9',
+        primary: 'rgb(var(--color-primary-rgb) / <alpha-value>)',
         accent: '#34D399',
         warm: '#FB923C',
         surface: '#FFFFFF',

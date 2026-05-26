@@ -72,9 +72,15 @@ const router = createRouter({
         },
         {
           path: 'submissions',
-          name: 'AdminAllSubmissions',
+          name: 'AdminResults',
           component: () => import('@/views/admin/AllSubmissionsView.vue'),
           meta: { requiresRole: ['admin', 'viewer'] },
+        },
+        {
+          path: 'users',
+          name: 'AdminUsers',
+          component: () => import('@/views/admin/UsersView.vue'),
+          meta: { requiresRole: ['admin'] },
         },
       ],
     },

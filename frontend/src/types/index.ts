@@ -78,6 +78,13 @@ export interface RegisterPayload {
   password: string
 }
 
+export interface UserCreatePayload {
+  email: string
+  name: string
+  password: string
+  role: string
+}
+
 export interface ApiError {
   detail: string
 }

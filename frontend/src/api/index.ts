@@ -1,6 +1,7 @@
 import client from './client'
 import type {
   User,
+  UserCreatePayload,
   TestTemplate,
   TestTask,
   Submission,
@@ -19,6 +20,11 @@ export const authApi = {
   register: (data: RegisterPayload) =>
     client.post<{ access_token: string; token_type: string }>('/auth/register', data),
   me: () => client.get<User>('/auth/me'),
+}
+
+export const userApi = {
+  list: () => client.get<User[]>('/users'),
+  create: (data: UserCreatePayload) => client.post<User>('/users', data),
 }
 
 export const templateApi = {
