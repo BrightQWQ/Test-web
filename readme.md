@@ -19,7 +19,7 @@
 │   │   │   ├── tasks.py          # 任务 CRUD + 发布/关闭 API
 │   │   │   ├── submissions.py    # 提交记录 API
 │   │   │   ├── upload.py         # 文件上传 API
-│   │   │   ├── ai.py             # AI 生成接口预留
+│   │   │   ├── ai.py             # AI 生成接口（Qwen/通义千问）
 │   │   │   └── stats.py          # 数据统计 API
 │   │   ├── models/
 │   │   │   └── models.py         # SQLAlchemy ORM 模型
@@ -330,12 +330,19 @@ cd frontend
 npm install
 ```
 
-**后端**
+**后端（venv）**
 ```bash
 cd backend
 python -m venv venv
 source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r requirements.txt
+```
+
+**后端（conda）**
+```bash
+conda create -n uwu python=3.11
+conda activate uwu
+pip install -r backend/requirements.txt
 ```
 
 ### 2. 数据库初始化
@@ -368,6 +375,15 @@ QWEN_MAX_TOKENS=1500
 ```
 
 前端开发时通过 Vite 代理转发 API 请求，无需额外环境变量。
+
+**Qwen/通义千问配置说明**
+
+如需在表单中使用"Qwen Prompt 测试"字段，需要：
+1. 在 [阿里云 Dashscope](https://dashscope.aliyun.com/) 申请 API Key
+2. 将 `QWEN_ENABLE` 设为 `true`，填入 `QWEN_API_KEY`
+3. 后端必须能访问 `dashscope.aliyuncs.com`（若遇 SSL 错误，检查代理/VPN）
+
+如果不需要 AI 功能，保持 `QWEN_ENABLE=false` 即可，其他功能不受影响。
 
 ### 4. 启动开发服务器
 
@@ -428,6 +444,12 @@ uvicorn app.main:app --reload
 3. **Tester** 登录 → 任务大厅 → 看到新任务 → 点击"开始测试" → 填写表单 → 提交
 4. **Admin** 保持页面打开 → 收到 Toast 通知"收到新提交"
 5. **Viewer** 登录 → 数据看板 → 看到统计数字和最近提交
+
+**Qwen Prompt 测试字段试用**（需配置 QWEN_API_KEY）：
+1. **Admin** → 模板管理 → 新建模板 → 从字段库拖拽"🤖 Qwen Prompt 测试"
+2. 保存模板 → 发布任务
+3. **Tester** → 任务大厅 → 开始测试 → 在 Qwen 字段中输入 Prompt → 点击"调用 Qwen"
+4. 等待 AI 返回结果，结果会显示在按钮下方
 
 ### 6. 上传的文件去哪了
 
