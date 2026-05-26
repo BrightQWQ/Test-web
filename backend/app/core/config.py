@@ -1,27 +1,47 @@
 from pydantic_settings import BaseSettings
 from typing import List
 
+
 class Settings(BaseSettings):
+    """应用配置类，自动从 backend/.env 文件加载环境变量。
+
+    优先级：环境变量 > .env 文件 > 默认值
+    """
+
+    # 数据库连接（开发用 SQLite，生产可换 PostgreSQL）
     DATABASE_URL: str = "sqlite+aiosqlite:///./dev.db"
+
+    # JWT 安全配置
     SECRET_KEY: str = "your-secret-key-change-in-production"
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080
-    CORS_ORIGINS: str = "http://localhost:5173"
-    UPLOAD_DIR: str = "uploads"
-    MAX_FILE_SIZE: int = 104857600
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080  # 默认 7 天
 
-    # Qwen (Dashscope) AI Model Configuration
+    # CORS 跨域配置（逗号分隔多个来源）
+    CORS_ORIGINS: str = "http://localhost:5173"
+
+    # 文件上传配置
+    UPLOAD_DIR: str = "uploads"
+    MAX_FILE_SIZE: int = 104857600  # 100MB
+
+    # Qwen (Dashscope) AI 配置
     QWEN_API_KEY: str = ""
-    QWEN_MODEL: str = "qwen-turbo"
+    QWEN_MODEL: str = "qwen-vl-plus"
     QWEN_MAX_TOKENS: int = 1500
     QWEN_ENABLE: bool = False
 
+    # Lyria (Google AI Music) 配置（预留）
+    LYRIA_API_KEY: str = ""
+    LYRIA_ENABLE: bool = False
+
     @property
     def cors_origin_list(self) -> List[str]:
+        """将 CORS_ORIGINS 字符串解析为列表。"""
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",")]
 
     class Config:
         env_file = ".env"
-        extra = "ignore"
+        extra = "ignore"  # 忽略未定义的环境变量，避免报错
 
+
+# 全局配置单例
 settings = Settings()

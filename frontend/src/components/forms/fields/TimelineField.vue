@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-2">
+  <div v-if="shouldShow" class="space-y-2">
     <label v-if="label" class="block text-sm font-medium text-text-primary">
       {{ label }}
       <span v-if="required" class="text-red-500">*</span>
@@ -60,6 +60,12 @@ const emit = defineEmits<{
 const marks = computed({
   get: () => props.modelValue || [],
   set: (val) => emit('update:modelValue', val),
+})
+
+// 查看模式下，若所有标记均为空则不显示该字段
+const shouldShow = computed(() => {
+  if (!props.disabled) return true
+  return marks.value.some((m) => m.time?.trim() || m.label?.trim())
 })
 
 function addMark() {

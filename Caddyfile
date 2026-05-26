@@ -1,7 +1,11 @@
+# 生产环境：将 :80 替换为你的域名，Caddy 会自动申请 HTTPS 证书
+# 例如：example.com {
 :80 {
     root * /srv
     file_server
     try_files {path} /index.html
+
+    encode gzip
 
     handle /api/* {
         reverse_proxy backend:8000

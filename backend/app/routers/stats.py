@@ -16,6 +16,11 @@ async def get_dashboard_stats(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    """获取数据看板统计信息。
+
+    返回任务总数、提交总数、模板总数，以及最近 5 条任务和提交记录。
+    供 Admin 和 Viewer 的首页数据看板调用。
+    """
     total_tasks = await db.scalar(select(func.count()).select_from(TestTask))
     total_submissions = await db.scalar(select(func.count()).select_from(Submission))
     total_templates = await db.scalar(select(func.count()).select_from(TestTemplate))

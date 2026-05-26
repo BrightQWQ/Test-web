@@ -102,7 +102,7 @@ def check_env():
 
 def main():
     print("=" * 56)
-    print("  AI Music Test Platform — 后端启动诊断")
+    print("  Shawfee — 后端启动诊断")
     print("=" * 56)
 
     checks = [

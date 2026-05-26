@@ -251,7 +251,7 @@ const fieldLibrary = [
   { type: 'audio', label: '音频上传', icon: '🎵' },
   { type: 'video', label: '视频上传', icon: '🎬' },
   { type: 'timeline', label: '时间轴标记', icon: '⏱️' },
-  { type: 'qwen', label: 'Qwen Prompt 测试', icon: '🤖' },
+  { type: 'qwen', label: 'Qwen', icon: '🤖' },
   { type: 'prompt', label: 'AI Prompt 预览', icon: '✨' },
   { type: 'preset_media', label: '预置媒体', icon: '🎯' },
 ]

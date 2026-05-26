@@ -1,6 +1,19 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
+/**
+ * Vue Router 配置。
+ *
+ * 路由结构：
+ * - /login          登录页（公开访问）
+ * - /dashboard/*    测试员/Viewer 前台（看板、任务大厅、测试页面）
+ * - /admin/*        管理员后台（模板、任务、提交、人员管理）
+ *
+ * 导航守卫（beforeEach）：
+ * 1. 自动恢复登录状态（localStorage 有 token 时调用 /auth/me）
+ * 2. 拦截未登录用户到登录页
+ * 3. 按角色拦截无权访问的路由
+ */
 const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -8,7 +21,7 @@ const router = createRouter({
       path: '/login',
       name: 'Login',
       component: () => import('@/views/LoginView.vue'),
-      meta: { public: true },
+      meta: { public: true },  // 标记为公开路由，不需要登录
     },
     {
       path: '/',
@@ -74,7 +87,7 @@ const router = createRouter({
           path: 'submissions',
           name: 'AdminResults',
           component: () => import('@/views/admin/AllSubmissionsView.vue'),
-          meta: { requiresRole: ['admin', 'viewer'] },
+          meta: { requiresRole: ['admin', 'viewer'] },  // Admin 和 Viewer 均可访问
         },
         {
           path: 'users',
@@ -87,17 +100,21 @@ const router = createRouter({
   ],
 })
 
+/** 全局导航守卫：登录状态恢复 + 权限校验。 */
 router.beforeEach(async (to, _from, next) => {
   const auth = useAuthStore()
 
+  // 页面刷新后自动恢复登录状态
   if (!auth.user && localStorage.getItem('token')) {
     await auth.fetchUser()
   }
 
+  // 未登录且访问非公开路由，重定向到登录页
   if (!to.meta.public && !auth.isAuthenticated) {
     return next('/login')
   }
 
+  // 角色权限校验：无权限则重定向到看板
   const requiredRoles = to.meta.requiresRole as string[] | undefined
   if (requiredRoles && !requiredRoles.includes(auth.user?.role || '')) {
     return next('/dashboard')

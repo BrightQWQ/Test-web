@@ -91,9 +91,15 @@ export interface ApiError {
 }
 
 // ============= AI Generation =============
+export interface AIAttachment {
+  url: string
+  type: string
+}
+
 export interface AIGenerationRequest {
   prompt: string
   system_prompt?: string
+  attachments?: AIAttachment[]
 }
 
 export interface AIGenerationResponse {

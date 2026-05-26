@@ -3,18 +3,22 @@ from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, EmailStr, Field
 
 
-# ============= User =============
+# ============= 用户相关 =============
+
 class UserBase(BaseModel):
+    """用户基础模型。"""
     email: EmailStr
     name: str
     role: str = "tester"
 
 
 class UserCreate(UserBase):
+    """创建用户请求模型（Admin 在人员管理中使用）。"""
     password: str = Field(..., min_length=6)
 
 
 class UserResponse(UserBase):
+    """用户响应模型（返回给前端）。"""
     id: int
     created_at: datetime
 
@@ -22,37 +26,45 @@ class UserResponse(UserBase):
         from_attributes = True
 
 
-# ============= Auth =============
+# ============= 认证相关 =============
+
 class Token(BaseModel):
+    """JWT Token 响应模型。"""
     access_token: str
     token_type: str = "bearer"
 
 
 class LoginRequest(BaseModel):
+    """登录请求模型。"""
     email: EmailStr
     password: str
 
 
 class RegisterRequest(BaseModel):
+    """注册请求模型。"""
     email: EmailStr
     name: str
     password: str = Field(..., min_length=6)
 
 
-# ============= TestTemplate =============
+# ============= 测试模板相关 =============
+
 class TestTemplateBase(BaseModel):
+    """模板基础模型。"""
     name: str
     description: Optional[str] = None
-    schema: Any
+    schema: Any  # JSON 格式的表单字段定义
     ui_schema: Optional[Any] = None
     preset_media: Optional[Any] = None
 
 
 class TestTemplateCreate(TestTemplateBase):
+    """创建模板请求模型。"""
     pass
 
 
 class TestTemplateUpdate(BaseModel):
+    """更新模板请求模型（所有字段可选，支持部分更新）。"""
     name: Optional[str] = None
     description: Optional[str] = None
     schema: Optional[Any] = None
@@ -61,6 +73,7 @@ class TestTemplateUpdate(BaseModel):
 
 
 class TestTemplateResponse(TestTemplateBase):
+    """模板响应模型。"""
     id: int
     version: int
     created_by: int
@@ -71,8 +84,10 @@ class TestTemplateResponse(TestTemplateBase):
         from_attributes = True
 
 
-# ============= TestTask =============
+# ============= 测试任务相关 =============
+
 class TestTaskBase(BaseModel):
+    """任务基础模型。"""
     title: str
     description: Optional[str] = None
     template_id: int
@@ -83,10 +98,12 @@ class TestTaskBase(BaseModel):
 
 
 class TestTaskCreate(TestTaskBase):
+    """创建任务请求模型。"""
     pass
 
 
 class TestTaskUpdate(BaseModel):
+    """更新任务请求模型（所有字段可选）。"""
     title: Optional[str] = None
     description: Optional[str] = None
     status: Optional[str] = None
@@ -96,6 +113,7 @@ class TestTaskUpdate(BaseModel):
 
 
 class TestTaskResponse(TestTaskBase):
+    """任务响应模型（含关联模板信息）。"""
     id: int
     created_by: int
     created_at: datetime
@@ -106,23 +124,28 @@ class TestTaskResponse(TestTaskBase):
         from_attributes = True
 
 
-# ============= Submission =============
+# ============= 提交记录相关 =============
+
 class SubmissionBase(BaseModel):
+    """提交记录基础模型。"""
     task_id: int
     data: Dict[str, Any] = {}
     status: str = "draft"
 
 
 class SubmissionCreate(SubmissionBase):
+    """创建提交请求模型。"""
     pass
 
 
 class SubmissionUpdate(BaseModel):
+    """更新提交请求模型。"""
     data: Optional[Dict[str, Any]] = None
     status: Optional[str] = None
 
 
 class SubmissionFileResponse(BaseModel):
+    """提交附件响应模型。"""
     id: int
     url: str
     type: str
@@ -134,6 +157,7 @@ class SubmissionFileResponse(BaseModel):
 
 
 class SubmissionResponse(SubmissionBase):
+    """提交记录响应模型（含用户和附件信息）。"""
     id: int
     user_id: int
     created_at: datetime
@@ -145,15 +169,19 @@ class SubmissionResponse(SubmissionBase):
         from_attributes = True
 
 
-# ============= Upload =============
+# ============= 文件上传相关 =============
+
 class UploadResponse(BaseModel):
+    """文件上传响应模型。"""
     url: str
     filename: str
     type: str
 
 
-# ============= Stats =============
+# ============= 数据统计相关 =============
+
 class DashboardStats(BaseModel):
+    """数据看板统计响应模型。"""
     total_tasks: int
     total_submissions: int
     total_templates: int

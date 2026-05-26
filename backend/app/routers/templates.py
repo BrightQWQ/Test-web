@@ -16,6 +16,10 @@ async def list_templates(
     db: AsyncSession = Depends(get_db),
     current_user: TestTemplate = Depends(get_current_user),
 ):
+    """获取全部测试模板列表。
+
+    任意登录用户可访问，按创建时间倒序返回。
+    """
     result = await db.execute(select(TestTemplate).order_by(desc(TestTemplate.created_at)))
     return result.scalars().all()
 
@@ -26,6 +30,10 @@ async def create_template(
     db: AsyncSession = Depends(get_db),
     current_user: TestTemplate = Depends(require_role("admin")),
 ):
+    """创建新的测试模板。
+
+    仅 Admin 可调用。模板包含 schema（表单字段定义）和 ui_schema（渲染配置）。
+    """
     template = TestTemplate(
         name=payload.name,
         description=payload.description,
@@ -45,6 +53,7 @@ async def get_template(
     db: AsyncSession = Depends(get_db),
     current_user: TestTemplate = Depends(get_current_user),
 ):
+    """获取单个模板详情。"""
     result = await db.execute(select(TestTemplate).where(TestTemplate.id == template_id))
     template = result.scalar_one_or_none()
     if not template:
@@ -59,11 +68,16 @@ async def update_template(
     db: AsyncSession = Depends(get_db),
     current_user: TestTemplate = Depends(require_role("admin")),
 ):
+    """更新模板。
+
+    仅 Admin 可调用。每次更新会自动递增 version 字段，用于版本追踪。
+    """
     result = await db.execute(select(TestTemplate).where(TestTemplate.id == template_id))
     template = result.scalar_one_or_none()
     if not template:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Template not found")
 
+    # 只更新提供的字段，未提供的不修改
     update_data = payload.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(template, key, value)
@@ -80,6 +94,7 @@ async def delete_template(
     db: AsyncSession = Depends(get_db),
     current_user: TestTemplate = Depends(require_role("admin")),
 ):
+    """删除模板。仅 Admin 可调用。"""
     result = await db.execute(select(TestTemplate).where(TestTemplate.id == template_id))
     template = result.scalar_one_or_none()
     if not template:

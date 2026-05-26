@@ -65,7 +65,7 @@
 │   │   │           ├── FileUploadField.vue
 │   │   │           ├── PresetMediaField.vue    # 预置媒体字段（管理员上传，测试员直接播放）
 │   │   │           ├── PromptPreviewField.vue
-│   │   │           ├── QwenField.vue           # Qwen Prompt 测试字段
+│   │   │           ├── QwenField.vue           # Qwen 字段
 │   │   │           ├── RatingField.vue
 │   │   │           ├── SelectField.vue
 │   │   │           ├── TextField.vue
@@ -199,8 +199,12 @@ Submission (1) ───< SubmissionFile (N) 一份提交附带了哪些文件
 
 ### 2026-05-26 — UI 改版与功能增强
 
+**网站更名**：
+- 项目名从"AI Music Test Platform"统一更名为"Shawfee"
+- 涉及 `index.html`、`LoginView.vue`、`dashboard/LayoutView.vue`、`main.py`、`start_backend.py`、`.env.example`
+
 **登录页改版**：
-- `LoginView.vue` 全新深色发光登录界面：渐变背景 + 半透明卡片 + 浮动标签输入框 + 四周扫光动画按钮
+- `LoginView.vue` 全新浅蓝渐变登录界面：白浅蓝渐变背景 + 10 个浮动方块动画（从底部升起旋转）+ 毛玻璃卡片 + 浮动标签输入框 + 天蓝色登录按钮
 
 **主题切换**：
 - `tailwind.config.js` / `style.css`：`primary` 颜色改用 CSS 变量，支持 4 套主题（蓝/绿/紫/橙）
@@ -222,6 +226,13 @@ Submission (1) ───< SubmissionFile (N) 一份提交附带了哪些文件
 - "全部提交"改名为"测试结果"，弹窗支持直接预览视频/音频/图片
 - `AllSubmissionsView.vue` 详情弹窗遍历表单 data，文件字段直接渲染播放器，文本直接显示
 
+**Qwen 多模态对话（🤖 AI 字段大改版）**：
+- `QwenField.vue` 全新对话气泡 UI：用户消息在右（蓝色气泡），AI 回复在左（灰色气泡 + 🤖 头像）
+- **同表单文件引用**：Qwen 字段自动检测表单中已上传的视频/图片/预置媒体，以勾选框形式展示在对话框上方，勾选后文件会作为附件一起传给模型
+- **手动附件上传**：输入框左侧回形针按钮，可额外上传图片/视频作为附件
+- 后端 `ai.py` 改用 `MultiModalConversation`，支持图片/视频 base64 传参，模型切换为 `qwen-vl-plus`
+- `upload.py` 增加图片类型支持（jpeg/png/gif/webp/bmp）
+
 **交互优化**：
 - `FileUploadField.vue`：音频改用原生 `<audio>` 控件，视频增加 `max-h-96` 尺寸限制
 - `TestView.vue`：保存草稿按钮添加"保存成功~"绿色反馈动画（持续 3 秒）
@@ -242,7 +253,7 @@ Submission (1) ───< SubmissionFile (N) 一份提交附带了哪些文件
 - **模板/任务删除**：`TemplatesView.vue` / `TasksView.vue` 操作列增加删除按钮，带确认对话框
 - **Viewer 权限修复**：`/admin/submissions` 路由允许 admin + viewer 访问，Dashboard 导航增加"全部提交"入口
 - **Dashboard 对接 Stats API**：前端调用 `/api/stats/dashboard` 获取聚合统计数据，替代前端自行组装
-- **Qwen Prompt 测试字段**：新建 `QwenField.vue`，在表单设计器中添加"🤖 Qwen Prompt 测试"字段，支持输入 Prompt 调用通义千问并显示结果
+- **Qwen 字段**：新建 `QwenField.vue`，在表单设计器中添加"🤖 Qwen"字段，支持输入 Prompt 调用通义千问并显示结果
 - **音频波形预览**：`FileUploadField.vue` 用 wavesurfer.js 替换原生 `<audio>`，显示波形 + 播放控制 + 时间
 - **真实上传进度条**：`api/index.ts` 添加 Axios `onUploadProgress`，前端显示真实上传百分比
 - **后端异步文件写入**：`upload.py` 用 `asyncio.to_thread()` 执行文件写入，避免阻塞 FastAPI 事件循环
@@ -367,21 +378,35 @@ SECRET_KEY=your-secret-key-change-in-production
 CORS_ORIGINS=http://localhost:5173
 UPLOAD_DIR=uploads
 
-# Qwen AI 配置（可选，用于 Prompt 测试字段）
+# Qwen AI 配置（可选，用于 AI 对话字段）
 QWEN_ENABLE=false
 QWEN_API_KEY=your-qwen-api-key
-QWEN_MODEL=qwen-turbo
+QWEN_MODEL=qwen-vl-plus
 QWEN_MAX_TOKENS=1500
+
+# Lyria (Google AI Music) 配置（预留）
+LYRIA_API_KEY=your-lyria-api-key-here
+LYRIA_ENABLE=false
 ```
 
 前端开发时通过 Vite 代理转发 API 请求，无需额外环境变量。
 
 **Qwen/通义千问配置说明**
 
-如需在表单中使用"Qwen Prompt 测试"字段，需要：
+如需在表单中使用"Qwen"字段，需要：
 1. 在 [阿里云 Dashscope](https://dashscope.aliyun.com/) 申请 API Key
 2. 将 `QWEN_ENABLE` 设为 `true`，填入 `QWEN_API_KEY`
 3. 后端必须能访问 `dashscope.aliyuncs.com`（若遇 SSL 错误，检查代理/VPN）
+
+**支持的模型**：
+- `qwen-vl-plus`（默认，支持图片理解）
+- `qwen2-vl-instruct`（更强视觉能力）
+- `qwen-turbo`（纯文本，不推荐使用）
+
+**多模态功能**：
+- Qwen 字段支持引用同表单中已上传的视频/图片/预置媒体（勾选框选择）
+- 支持手动上传图片/视频作为附件
+- 后端会自动将本地文件转为 base64 传给 Dashscope，无需公网 URL
 
 如果不需要 AI 功能，保持 `QWEN_ENABLE=false` 即可，其他功能不受影响。
 
@@ -445,15 +470,15 @@ uvicorn app.main:app --reload
 4. **Admin** 保持页面打开 → 收到 Toast 通知"收到新提交"
 5. **Viewer** 登录 → 数据看板 → 看到统计数字和最近提交
 
-**Qwen Prompt 测试字段试用**（需配置 QWEN_API_KEY）：
-1. **Admin** → 模板管理 → 新建模板 → 从字段库拖拽"🤖 Qwen Prompt 测试"
+**Qwen 字段试用**（需配置 QWEN_API_KEY）：
+1. **Admin** → 模板管理 → 新建模板 → 从字段库拖拽"🤖 Qwen"
 2. 保存模板 → 发布任务
-3. **Tester** → 任务大厅 → 开始测试 → 在 Qwen 字段中输入 Prompt → 点击"调用 Qwen"
-4. 等待 AI 返回结果，结果会显示在按钮下方
+3. **Tester** → 任务大厅 → 开始测试 → 在 Qwen 对话框中输入内容 → 点击"发送"
+4. 如表单中有视频/图片字段，可在对话框上方勾选引用，AI 会一并分析附件内容
 
 ### 6. 上传的文件去哪了
 
-上传的音频/视频文件保存在 `backend/uploads/` 目录下，通过 `/uploads/文件名` 访问。
+上传的音频/视频/图片文件保存在 `backend/uploads/` 目录下，通过 `/uploads/文件名` 访问。
 
 ---
 

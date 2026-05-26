@@ -19,6 +19,11 @@ async def list_submissions(
     db: AsyncSession = Depends(get_db),
     current_user: Submission = Depends(get_current_user),
 ):
+    """获取提交记录列表。
+
+    - Tester：只返回自己的提交。
+    - Admin/Viewer：返回全部，或按 task_id 过滤指定任务的提交。
+    """
     query = (
         select(Submission)
         .options(selectinload(Submission.user), selectinload(Submission.files))
@@ -40,12 +45,18 @@ async def create_submission(
     db: AsyncSession = Depends(get_db),
     current_user: Submission = Depends(get_current_user),
 ):
+    """创建新的提交记录。
+
+     Tester 在任务大厅填写表单后调用。
+    - 若任务不可重复（repeatable=false），检查是否已提交过。
+    - 状态为 submitted 时触发 Socket.io 广播，通知 Admin 收到新提交。
+    """
     task_result = await db.execute(select(TestTask).where(TestTask.id == payload.task_id))
     task = task_result.scalar_one_or_none()
     if not task:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
 
-    # 非重复任务：检查是否已提交
+    # 非重复任务：阻止重复提交
     if not task.repeatable:
         existing = await db.execute(
             select(Submission).where(
@@ -68,6 +79,7 @@ async def create_submission(
     await db.commit()
     await db.refresh(submission)
 
+    # 正式提交时广播事件，Admin 页面弹出 Toast 通知
     if submission.status == "submitted":
         await broadcast_event("submission:updated", {
             "submission_id": submission.id,
@@ -84,6 +96,7 @@ async def get_my_submission(
     db: AsyncSession = Depends(get_db),
     current_user: Submission = Depends(get_current_user),
 ):
+    """获取当前用户在指定任务下的最新提交。"""
     result = await db.execute(
         select(Submission)
         .where(
@@ -106,6 +119,12 @@ async def update_submission(
     db: AsyncSession = Depends(get_db),
     current_user: Submission = Depends(get_current_user),
 ):
+    """更新提交记录。
+
+    - 普通用户只能修改自己的提交；Admin 可修改全部。
+    - 已正式提交（submitted）的记录不能再修改（除非改回 draft）。
+    - 状态变为 submitted 时触发 Socket.io 广播。
+    """
     result = await db.execute(
         select(Submission)
         .where(Submission.id == submission_id)
@@ -115,9 +134,11 @@ async def update_submission(
     if not submission:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
 
+    # 权限校验：非 Admin 只能修改自己的提交
     if current_user.role != "admin" and submission.user_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed")
 
+    # 已提交的记录不允许再修改（防止篡改正式数据）
     if submission.status == "submitted" and payload.status != "draft":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -131,6 +152,7 @@ async def update_submission(
     await db.commit()
     await db.refresh(submission)
 
+    # 提交完成时广播通知
     if submission.status == "submitted":
         await broadcast_event("submission:updated", {
             "submission_id": submission.id,

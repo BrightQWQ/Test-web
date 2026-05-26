@@ -12,6 +12,10 @@ router = APIRouter()
 
 
 def require_super_admin(current_user: User = Depends(get_current_user)) -> User:
+    """超级管理员权限校验依赖。
+
+    仅允许 ID 为 4 的用户（筱绯QWQ）执行删除操作，硬编码保护。
+    """
     if current_user.id != 4:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -25,6 +29,10 @@ async def list_users(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_role("admin")),
 ):
+    """列出全部用户。
+
+    仅 Admin 可访问，按创建时间倒序返回用户列表。
+    """
     result = await db.execute(select(User).order_by(User.created_at.desc()))
     return result.scalars().all()
 
@@ -35,6 +43,11 @@ async def create_user(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_role("admin")),
 ):
+    """创建新用户。
+
+    Admin 可在人员管理页面创建测试员/观察员/管理员账号。
+    若邮箱已存在则返回 400 错误。
+    """
     result = await db.execute(select(User).where(User.email == payload.email))
     existing = result.scalar_one_or_none()
     if existing:
@@ -61,6 +74,10 @@ async def delete_user(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_super_admin),
 ):
+    """删除用户。
+
+    仅超级管理员可调用，且不能删除自己。
+    """
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
     if not user:
