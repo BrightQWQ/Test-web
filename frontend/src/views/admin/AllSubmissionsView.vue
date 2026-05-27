@@ -54,7 +54,7 @@
             <h4 class="font-medium mb-2 text-sm">表单内容</h4>
             <div class="space-y-3">
               <div v-for="(value, key) in selected.data" :key="key" class="bg-slate-50 p-3 rounded">
-                <div class="text-xs text-text-secondary mb-1">{{ key }}</div>
+                <div class="text-xs text-text-secondary mb-2">{{ key }}</div>
 
                 <!-- 文件类型 -->
                 <div v-if="isFileValue(value)">
@@ -85,8 +85,69 @@
                   <p class="text-sm text-text-secondary line-clamp-3">{{ value.response }}</p>
                 </div>
 
+                <!-- AI 对话（chat 字段） -->
+                <div v-else-if="isChatMessages(value)" class="space-y-3">
+                  <div
+                    v-for="(msg, idx) in value"
+                    :key="idx"
+                    class="space-y-1 p-3 bg-white rounded-lg border border-slate-100"
+                  >
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-medium text-text-secondary">对话 {{ idx + 1 }}</span>
+                    </div>
+                    <div>
+                      <span class="text-xs text-text-secondary">用户：</span>
+                      <span class="text-sm">{{ msg.user }}</span>
+                    </div>
+                    <div>
+                      <span class="text-xs text-text-secondary">AI：</span>
+                      <span class="text-sm whitespace-pre-wrap">{{ msg.ai }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Lyria 生成结果 -->
+                <div v-else-if="isLyriaValue(value)" class="space-y-3">
+                  <div class="space-y-2">
+                    <div v-if="value.song_name">
+                      <span class="text-xs text-text-secondary">歌名：</span>
+                      <span class="text-sm">{{ value.song_name }}</span>
+                    </div>
+                    <div v-if="value.model">
+                      <span class="text-xs text-text-secondary">模型：</span>
+                      <span class="text-sm">{{ value.model }}</span>
+                    </div>
+                    <div v-if="value.output_format">
+                      <span class="text-xs text-text-secondary">输出格式：</span>
+                      <span class="text-sm">{{ value.output_format }}</span>
+                    </div>
+                    <div v-if="value.prompt">
+                      <span class="text-xs text-text-secondary">提示词：</span>
+                      <p class="text-sm whitespace-pre-wrap">{{ value.prompt }}</p>
+                    </div>
+                  </div>
+                  <audio v-if="value.audio_url" :src="fullUrl(value.audio_url)" controls class="w-full" />
+                </div>
+
+                <!-- 评分 -->
+                <div v-else-if="typeof value === 'number' && value >= 1 && value <= 10">
+                  <div class="flex items-center gap-1">
+                    <span v-for="n in Math.floor(value)" :key="n" class="text-lg text-yellow-400">★</span>
+                    <span v-for="n in (10 - Math.floor(value))" :key="n" class="text-lg text-slate-200">★</span>
+                    <span class="text-sm text-text-secondary ml-1">{{ value }}</span>
+                  </div>
+                </div>
+
+                <!-- 普通对象：键值对卡片 -->
+                <div v-else-if="value && typeof value === 'object' && !Array.isArray(value)" class="space-y-1">
+                  <div v-for="(v, k) in value" :key="k" class="flex gap-2 text-sm">
+                    <span class="text-text-secondary shrink-0">{{ k }}：</span>
+                    <span class="break-words">{{ formatSimpleValue(v) }}</span>
+                  </div>
+                </div>
+
                 <!-- 普通文本/其他 -->
-                <div v-else class="text-sm whitespace-pre-wrap break-words">{{ formatValue(value) }}</div>
+                <div v-else class="text-sm whitespace-pre-wrap break-words">{{ formatSimpleValue(value) }}</div>
               </div>
             </div>
           </div>
@@ -134,9 +195,21 @@ function isFileValue(value: any): boolean {
 }
 
 function isAIResponse(value: any): boolean {
-  return value && typeof value === 'object' && (
+  return value && typeof value === 'object' && !Array.isArray(value) && (
     ('prompt' in value && 'response' in value) ||
     ('done' in value)
+  )
+}
+
+function isChatMessages(value: any): boolean {
+  return Array.isArray(value) && value.length > 0 && value.every(
+    (item) => item && typeof item === 'object' && 'user' in item && 'ai' in item
+  )
+}
+
+function isLyriaValue(value: any): boolean {
+  return value && typeof value === 'object' && !Array.isArray(value) && (
+    'song_name' in value || 'model' in value || 'output_format' in value || 'prompt' in value || 'audio_url' in value
   )
 }
 
@@ -159,11 +232,12 @@ function formatTime(seconds: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
-function formatValue(value: any): string {
+function formatSimpleValue(value: any): string {
   if (value === null || value === undefined) return ''
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
-  return JSON.stringify(value, null, 2)
+  if (Array.isArray(value)) return value.map(formatSimpleValue).join(', ')
+  return JSON.stringify(value)
 }
 
 function exportCSV() {

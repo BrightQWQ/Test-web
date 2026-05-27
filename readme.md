@@ -20,7 +20,12 @@
 │   │   │   ├── submissions.py    # 提交记录 API
 │   │   │   ├── upload.py         # 文件上传 API
 │   │   │   ├── ai.py             # AI 生成接口（Qwen/通义千问）
+│   │   │   ├── lyria.py          # Lyria 音乐生成接口
 │   │   │   └── stats.py          # 数据统计 API
+│   │   ├── lyria3/               # Google Lyria 音乐生成模块
+│   │   │   ├── __init__.py
+│   │   │   ├── generate.py       # Lyria 音乐生成
+│   │   │   └── analyze.py        # Gemini 音频分析
 │   │   ├── models/
 │   │   │   └── models.py         # SQLAlchemy ORM 模型
 │   │   ├── schemas/
@@ -63,6 +68,11 @@
 │   │   │       ├── FormDesigner.vue      # 可视化模板设计器
 │   │   │       └── fields/
 │   │   │           ├── FileUploadField.vue
+│   │   │           ├── PresetMediaField.vue    # 预置媒体字段（管理员上传，测试员直接播放）
+│   │   │           ├── PromptPreviewField.vue
+│   │   │           ├── ChatField.vue           # AI 对话字段（多轮问答）
+│   │   │           ├── FileUploadField.vue
+│   │   │           ├── LyriaField.vue          # Lyria 音乐生成字段
 │   │   │           ├── PresetMediaField.vue    # 预置媒体字段（管理员上传，测试员直接播放）
 │   │   │           ├── PromptPreviewField.vue
 │   │   │           ├── QwenField.vue           # Qwen 字段
@@ -196,6 +206,41 @@ Submission (1) ───< SubmissionFile (N) 一份提交附带了哪些文件
 ---
 
 ## 变更日志
+
+### 2026-05-27 — Lyria 音乐生成 + AI 对话 + 结果展示优化
+
+**Lyria 音乐生成（🎵 Google AI Music）**：
+- 后端新建 `lyria3/` 模块：封装 `google-genai` 调用 `lyria-3-pro-preview` 模型
+- 后端新增 `lyria.py` 路由：`POST /api/lyria/generate` + `GET /api/lyria/status/{job_id}`，异步任务模式
+- 前端新建 `LyriaField.vue`：复合字段组件，包含歌名、模型选择、输出格式、提示词输入
+- 前端表单中直接嵌入「开始生成」按钮，调用后端 API 生成音乐，轮询获取结果
+- 生成完成后可直接播放音频、下载 MP3、查看歌词/描述文本
+- FormDesigner 字段库新增「🎵 Lyria 生成歌曲」快捷入口，一键添加完整表单
+
+**AI 对话字段（💬 多轮问答）**：
+- 前端新建 `ChatField.vue`：两行一组（用户 + AI），支持动态添加/删除对话组
+- FormDesigner 字段库新增「💬 AI 对话」入口
+- 数据格式：`[{ user: "问题", ai: "回答" }]`
+
+**结果展示页全面优化**：
+- `AllSubmissionsView.vue` 重写详情弹窗，所有字段按类型友好展示：
+  - Lyria → 歌名/模型/格式/提示词卡片 + 音频播放器
+  - AI 对话 → 对话卡片（用户 + AI）
+  - AI 分析（Qwen）→ AI 分析标签 + 模型 + response 摘要
+  - 评分 → 星级 ★★★☆☆
+  - 普通对象 → 键值对卡片（不再显示 JSON）
+  - 文件 → 播放器/图片/下载链接
+
+**Qwen 字段优化**：
+- `QwenField.vue` 不再保存完整的 `prompt/response/model` 原始数据到数据库
+- 提交时只保存 `{ done: true }` 标记，避免结果页冗长
+- 界面仍保留对话气泡展示，不影响使用体验
+
+**路由与认证优化**：
+- `router/index.ts`：根路由 `/` 按角色智能跳转（管理员 → `/admin/templates`，测试员 → `/dashboard`）
+- `auth.ts`：登出时调用 `localStorage.clear()` 彻底清理缓存
+
+---
 
 ### 2026-05-26 — UI 改版与功能增强
 
@@ -384,7 +429,7 @@ QWEN_API_KEY=your-qwen-api-key
 QWEN_MODEL=qwen-vl-plus
 QWEN_MAX_TOKENS=1500
 
-# Lyria (Google AI Music) 配置（预留）
+ # Lyria (Google AI Music) 配置
 LYRIA_API_KEY=your-lyria-api-key-here
 LYRIA_ENABLE=false
 ```
@@ -408,7 +453,18 @@ LYRIA_ENABLE=false
 - 支持手动上传图片/视频作为附件
 - 后端会自动将本地文件转为 base64 传给 Dashscope，无需公网 URL
 
-如果不需要 AI 功能，保持 `QWEN_ENABLE=false` 即可，其他功能不受影响。
+**Lyria 配置说明**
+
+如需在表单中使用"Lyria 生成歌曲"字段，需要：
+1. 在 [Google AI Studio](https://aistudio.google.com/) 申请 API Key
+2. 将 `LYRIA_ENABLE` 设为 `true`，填入 `LYRIA_API_KEY`
+3. 后端必须能访问 Google API（若遇连接错误，检查代理/VPN）
+
+**支持的模型**：
+- `lyria-3-pro-preview`（默认，生成完整歌曲含人声）
+- `lyria-3-clip-preview`（生成短片段）
+
+如果不需要 AI 功能，保持 `QWEN_ENABLE=false` / `LYRIA_ENABLE=false` 即可，其他功能不受影响。
 
 ### 4. 启动开发服务器
 
@@ -475,6 +531,17 @@ uvicorn app.main:app --reload
 2. 保存模板 → 发布任务
 3. **Tester** → 任务大厅 → 开始测试 → 在 Qwen 对话框中输入内容 → 点击"发送"
 4. 如表单中有视频/图片字段，可在对话框上方勾选引用，AI 会一并分析附件内容
+
+**Lyria 字段试用**（需配置 LYRIA_API_KEY）：
+1. **Admin** → 模板管理 → 新建模板 → 从字段库拖拽"🎵 Lyria 生成歌曲"
+2. 保存模板 → 发布任务
+3. **Tester** → 任务大厅 → 开始测试 → 填写歌名/选择模型/输入提示词 → 点击"开始生成"
+4. 等待生成完成（轮询进度），播放生成的音频，可下载 MP3
+
+**AI 对话字段试用**：
+1. **Admin** → 模板管理 → 新建模板 → 从字段库拖拽"💬 AI 对话"
+2. 保存模板 → 发布任务
+3. **Tester** → 任务大厅 → 开始测试 → 逐组填写用户问题和 AI 回答 → 点击"+ 添加对话"继续叠加
 
 ### 6. 上传的文件去哪了
 
