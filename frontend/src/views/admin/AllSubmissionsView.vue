@@ -76,6 +76,15 @@
                   </div>
                 </div>
 
+                <!-- AI 交流结果（Qwen 等） -->
+                <div v-else-if="isAIResponse(value)" class="text-sm space-y-2">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">AI 分析</span>
+                    <span class="text-xs text-text-secondary">{{ value.model }}</span>
+                  </div>
+                  <p class="text-sm text-text-secondary line-clamp-3">{{ value.response }}</p>
+                </div>
+
                 <!-- 普通文本/其他 -->
                 <div v-else class="text-sm whitespace-pre-wrap break-words">{{ formatValue(value) }}</div>
               </div>
@@ -122,6 +131,13 @@ function openDetail(s: Submission) {
 
 function isFileValue(value: any): boolean {
   return value && typeof value === 'object' && value.url && value.type
+}
+
+function isAIResponse(value: any): boolean {
+  return value && typeof value === 'object' && (
+    ('prompt' in value && 'response' in value) ||
+    ('done' in value)
+  )
 }
 
 function fullUrl(url: string): string {
