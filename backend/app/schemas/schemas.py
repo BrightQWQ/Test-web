@@ -156,14 +156,29 @@ class SubmissionFileResponse(BaseModel):
         from_attributes = True
 
 
+class SubmissionFieldValueResponse(BaseModel):
+    """提交字段值响应模型。"""
+    id: int
+    submission_id: int
+    field_key: str
+    field_label: Optional[str] = None
+    field_type: str
+    field_value: Optional[str] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
 class SubmissionResponse(SubmissionBase):
-    """提交记录响应模型（含用户和附件信息）。"""
+    """提交记录响应模型（含用户、附件和字段值信息）。"""
     id: int
     user_id: int
     created_at: datetime
     updated_at: Optional[datetime] = None
     user: Optional[UserResponse] = None
     files: List[SubmissionFileResponse] = []
+    field_values: List[SubmissionFieldValueResponse] = []
 
     class Config:
         from_attributes = True

@@ -68,6 +68,7 @@ async def create_task(
         template_id=payload.template_id,
         status="draft",
         assignees=payload.assignees,
+        repeatable=payload.repeatable,
         deadline=payload.deadline,
         created_by=current_user.id,
     )

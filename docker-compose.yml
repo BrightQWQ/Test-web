@@ -16,6 +16,14 @@ services:
       - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-production}
       - CORS_ORIGINS=${CORS_ORIGINS:-https://your-domain.com}
       - UPLOAD_DIR=uploads
+      - MAX_FILE_SIZE=${MAX_FILE_SIZE:-104857600}
+      # AI 服务配置
+      - QWEN_API_KEY=${QWEN_API_KEY}
+      - QWEN_MODEL=${QWEN_MODEL:-qwen-vl-plus}
+      - QWEN_MAX_TOKENS=${QWEN_MAX_TOKENS:-1500}
+      - QWEN_ENABLE=${QWEN_ENABLE:-false}
+      - LYRIA_API_KEY=${LYRIA_API_KEY}
+      - LYRIA_ENABLE=${LYRIA_ENABLE:-false}
     volumes:
       - ./backend/uploads:/app/uploads
     restart: unless-stopped

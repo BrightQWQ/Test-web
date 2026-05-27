@@ -8,8 +8,8 @@ from app.models.models import User
 
 
 async def seed_users(db: AsyncSession):
-    result = await db.execute(select(User).where(User.email == "admin@example.com"))
-    if result.scalar_one_or_none():
+    result = await db.execute(select(User).where(User.email.in_(["admin@example.com", "tester@example.com", "viewer@example.com"])))
+    if result.scalars().first():
         return
 
     admin = User(

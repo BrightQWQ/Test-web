@@ -37,7 +37,7 @@ async def upload_file(
 ):
     """文件上传接口。
 
-    校验文件类型（音频/视频/图片）和大小，生成 UUID 文件名保存到 uploads/ 目录，
+    校验文件类型（音频/视频/图片）和大小，按用户 ID 分文件夹保存，
     返回文件的访问 URL（通过 /uploads/ 静态文件路由访问）。
     """
     content_type = file.content_type or "application/octet-stream"
@@ -57,15 +57,17 @@ async def upload_file(
             detail=f"File too large. Max size: {settings.MAX_FILE_SIZE} bytes",
         )
 
-    # 生成唯一文件名并保存
+    # 按用户 ID 分文件夹保存
     ext = get_file_ext(file.filename or "")
     unique_name = f"{uuid.uuid4().hex}{ext}"
-    file_path = os.path.join(settings.UPLOAD_DIR, unique_name)
+    user_dir = os.path.join(settings.UPLOAD_DIR, str(current_user.id))
+    os.makedirs(user_dir, exist_ok=True)
+    file_path = os.path.join(user_dir, unique_name)
 
     await asyncio.to_thread(_write_file, file_path, content)
 
     return UploadResponse(
-        url=f"/uploads/{unique_name}",
+        url=f"/uploads/{current_user.id}/{unique_name}",
         filename=file.filename or unique_name,
         type=content_type,
     )

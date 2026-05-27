@@ -1,16 +1,117 @@
+import os
+import json
+import shutil
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, and_
 from sqlalchemy.orm import selectinload
 from typing import List
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.dependencies.auth import get_current_user
-from app.models.models import Submission, TestTask
+from app.models.models import Submission, TestTask, SubmissionFieldValue, SubmissionFile
 from app.schemas.schemas import SubmissionCreate, SubmissionUpdate, SubmissionResponse
 from app.core.socket import broadcast_event
 
 router = APIRouter()
+
+
+def _is_file_field(value) -> bool:
+    """判断字段值是否为文件类型。"""
+    return isinstance(value, dict) and "url" in value
+
+
+def _extract_filename_from_url(url: str) -> str:
+    """从 URL 中提取文件名。"""
+    return url.split("/")[-1]
+
+
+def _move_files_to_submission_dir(data: dict, user_id: int, submission_id: int) -> dict:
+    """将文件从用户目录移动到提交目录，更新 URL。
+
+    遍历 data 中的所有字段，识别文件字段，移动文件并更新 URL。
+    返回更新后的 data。
+    """
+    updated_data = {}
+    for key, value in data.items():
+        if _is_file_field(value):
+            old_url = value["url"]
+            filename = _extract_filename_from_url(old_url)
+
+            # 旧路径：uploads/{user_id}/{filename}
+            old_path = os.path.join(settings.UPLOAD_DIR, str(user_id), filename)
+            # 新路径：uploads/{submission_id}/{filename}
+            new_dir = os.path.join(settings.UPLOAD_DIR, str(submission_id))
+            new_path = os.path.join(new_dir, filename)
+
+            if os.path.exists(old_path):
+                os.makedirs(new_dir, exist_ok=True)
+                shutil.move(old_path, new_path)
+
+            # 更新 URL
+            updated_value = dict(value)
+            updated_value["url"] = f"/uploads/{submission_id}/{filename}"
+            updated_data[key] = updated_value
+        else:
+            updated_data[key] = value
+
+    return updated_data
+
+
+async def _sync_field_values(
+    db: AsyncSession,
+    submission_id: int,
+    data: dict,
+    task: TestTask,
+):
+    """将表单数据中的文本字段同步到 submission_field_values 表。
+
+    删除旧的字段值记录，重新插入新的。
+    """
+    # 获取模板 schema 以获取字段标签和类型
+    schema = task.template.schema if task.template else []
+    if not isinstance(schema, list):
+        schema = []
+
+    schema_map = {item.get("key", item.get("id", "")): item for item in schema}
+
+    # 删除旧的字段值
+    await db.execute(
+        select(SubmissionFieldValue)
+        .where(SubmissionFieldValue.submission_id == submission_id)
+    )
+    from sqlalchemy import delete
+    await db.execute(
+        delete(SubmissionFieldValue).where(SubmissionFieldValue.submission_id == submission_id)
+    )
+
+    # 插入新的字段值
+    for key, value in data.items():
+        if _is_file_field(value):
+            continue  # 文件字段不存入文本表
+
+        schema_item = schema_map.get(key, {})
+        field_label = schema_item.get("label", key)
+        field_type = schema_item.get("type", "text")
+
+        # 将值序列化为字符串
+        if isinstance(value, str):
+            field_value = value
+        elif isinstance(value, (int, float, bool)):
+            field_value = str(value)
+        elif value is None:
+            field_value = None
+        else:
+            field_value = json.dumps(value, ensure_ascii=False)
+
+        db.add(SubmissionFieldValue(
+            submission_id=submission_id,
+            field_key=key,
+            field_label=field_label,
+            field_type=field_type,
+            field_value=field_value,
+        ))
 
 
 @router.get("", response_model=List[SubmissionResponse])
@@ -26,7 +127,11 @@ async def list_submissions(
     """
     query = (
         select(Submission)
-        .options(selectinload(Submission.user), selectinload(Submission.files))
+        .options(
+            selectinload(Submission.user),
+            selectinload(Submission.files),
+            selectinload(Submission.field_values),
+        )
         .order_by(desc(Submission.created_at))
     )
 
@@ -47,11 +152,14 @@ async def create_submission(
 ):
     """创建新的提交记录。
 
-     Tester 在任务大厅填写表单后调用。
+    Tester 在任务大厅填写表单后调用。
     - 若任务不可重复（repeatable=false），检查是否已提交过。
     - 状态为 submitted 时触发 Socket.io 广播，通知 Admin 收到新提交。
+    - 创建后将文件移动到 submission 目录，文本存入 submission_field_values 表。
     """
-    task_result = await db.execute(select(TestTask).where(TestTask.id == payload.task_id))
+    task_result = await db.execute(
+        select(TestTask).where(TestTask.id == payload.task_id).options(selectinload(TestTask.template))
+    )
     task = task_result.scalar_one_or_none()
     if not task:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
@@ -69,6 +177,7 @@ async def create_submission(
                 detail="Already submitted for this task",
             )
 
+    # 先创建 submission（此时还没有 submission_id）
     submission = Submission(
         task_id=payload.task_id,
         user_id=current_user.id,
@@ -76,6 +185,16 @@ async def create_submission(
         status=payload.status,
     )
     db.add(submission)
+    await db.commit()
+    await db.refresh(submission)
+
+    # 移动文件到 submission 目录
+    updated_data = _move_files_to_submission_dir(payload.data, current_user.id, submission.id)
+    submission.data = updated_data
+
+    # 同步文本字段到 submission_field_values 表
+    await _sync_field_values(db, submission.id, updated_data, task)
+
     await db.commit()
     await db.refresh(submission)
 
@@ -102,7 +221,7 @@ async def get_my_submission(
         .where(
             and_(Submission.task_id == task_id, Submission.user_id == current_user.id)
         )
-        .options(selectinload(Submission.user), selectinload(Submission.files))
+        .options(selectinload(Submission.user), selectinload(Submission.files), selectinload(Submission.field_values))
         .order_by(desc(Submission.created_at))
         .limit(1)
     )
@@ -124,11 +243,12 @@ async def update_submission(
     - 普通用户只能修改自己的提交；Admin 可修改全部。
     - 已正式提交（submitted）的记录不能再修改（除非改回 draft）。
     - 状态变为 submitted 时触发 Socket.io 广播。
+    - 更新时重新移动文件并同步文本字段。
     """
     result = await db.execute(
         select(Submission)
         .where(Submission.id == submission_id)
-        .options(selectinload(Submission.user), selectinload(Submission.files))
+        .options(selectinload(Submission.user), selectinload(Submission.files), selectinload(Submission.field_values))
     )
     submission = result.scalar_one_or_none()
     if not submission:
@@ -145,9 +265,22 @@ async def update_submission(
             detail="Cannot modify submitted submission",
         )
 
-    update_data = payload.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(submission, key, value)
+    # 获取任务信息用于字段同步
+    task_result = await db.execute(
+        select(TestTask).where(TestTask.id == submission.task_id).options(selectinload(TestTask.template))
+    )
+    task = task_result.scalar_one_or_none()
+
+    # 更新数据：移动文件并同步字段
+    if payload.data is not None:
+        updated_data = _move_files_to_submission_dir(payload.data, submission.user_id, submission.id)
+        submission.data = updated_data
+
+        if task:
+            await _sync_field_values(db, submission.id, updated_data, task)
+
+    if payload.status is not None:
+        submission.status = payload.status
 
     await db.commit()
     await db.refresh(submission)

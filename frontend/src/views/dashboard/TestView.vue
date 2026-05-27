@@ -76,8 +76,14 @@ onMounted(async () => {
 
   try {
     const { data: sub } = await submissionApi.getMine(taskId.value)
-    submission.value = sub
-    formData.value = { ...sub.data }
+    // 可重复任务且已提交过：清空表单，准备新的提交
+    if (task.value?.repeatable && sub.status === 'submitted') {
+      submission.value = null
+      formData.value = {}
+    } else {
+      submission.value = sub
+      formData.value = { ...sub.data }
+    }
   } catch {
     // 没有提交记录，从空开始
   }
@@ -99,7 +105,7 @@ async function saveDraft(silent = false): Promise<boolean> {
     const payload = {
       task_id: taskId.value,
       data: formData.value,
-      status: 'draft',
+      status: 'draft' as const,
     }
     if (submission.value) {
       const { data } = await submissionApi.update(submission.value.id, payload)
@@ -127,18 +133,29 @@ async function saveDraft(silent = false): Promise<boolean> {
 }
 
 async function submit() {
-  if (!confirm('提交后不可修改，确认提交？')) return
-  const ok = await saveDraft(true)
-  if (!ok || !submission.value) {
-    alert('保存失败，无法提交')
-    return
-  }
+  if (!confirm('确认提交？')) return
   saving.value = true
   try {
-    await submissionApi.update(submission.value.id, {
-      status: 'submitted',
-      data: formData.value,
-    })
+    if (task.value?.repeatable) {
+      // 可重复任务：每次提交创建新记录
+      const { data } = await submissionApi.create({
+        task_id: taskId.value,
+        data: formData.value,
+        status: 'submitted' as const,
+      })
+      submission.value = data
+    } else {
+      // 不可重复任务：更新现有记录
+      const ok = await saveDraft(true)
+      if (!ok || !submission.value) {
+        alert('保存失败，无法提交')
+        return
+      }
+      await submissionApi.update(submission.value.id, {
+        status: 'submitted',
+        data: formData.value,
+      })
+    }
     alert('提交成功')
   } catch (e: any) {
     alert(e.response?.data?.detail || '提交失败')

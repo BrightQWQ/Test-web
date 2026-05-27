@@ -95,6 +95,7 @@ class Submission(Base):
     task = relationship("TestTask", back_populates="submissions")
     user = relationship("User", back_populates="submissions")
     files = relationship("SubmissionFile", back_populates="submission", lazy="selectin")
+    field_values = relationship("SubmissionFieldValue", back_populates="submission", lazy="selectin")
 
 
 class SubmissionFile(Base):
@@ -109,6 +110,25 @@ class SubmissionFile(Base):
     created_at = Column(DateTime(timezone=True), default=now_utc)
 
     submission = relationship("Submission", back_populates="files")
+
+
+class SubmissionFieldValue(Base):
+    """提交字段值表：以表格形式存储每个表单字段的值。
+
+    将 submissions.data JSON 中的文本字段拆分为独立的行记录，
+    方便查询和导出。
+    """
+    __tablename__ = "submission_field_values"
+
+    id = Column(Integer, primary_key=True, index=True)
+    submission_id = Column(Integer, ForeignKey("submissions.id"), nullable=False)
+    field_key = Column(String(255), nullable=False)  # 字段标识，如 field_1
+    field_label = Column(String(255), nullable=True)  # 字段显示名称
+    field_type = Column(String(50), nullable=False)  # 字段类型：text, textarea, chat, qwen, lyria 等
+    field_value = Column(Text, nullable=True)  # 字段值（文本内容）
+    created_at = Column(DateTime(timezone=True), default=now_utc)
+
+    submission = relationship("Submission", back_populates="field_values")
 
 
 class AuditLog(Base):
