@@ -10,8 +10,11 @@ AI 驱动的测试任务管理平台。管理员设计表单模板并发布任�
 - **多角色权限**：管理员 / 测试员 / 观察员
 - **分区管理**：任务按分区归类，便于分组管理
 - **可重复提交**：任务支持单次或多次提交模式
-- **AI 对话字段**：基于阿里云 Qwen 的多模态对话（支持图片/视频分析）
+- **Gemini AI 字段**：基于 Google Gemini 的多模态对话（支持图片/视频分析）
+- **prompt 预览字段**：管理员预设固定 Prompt，测试员只读可复制
 - **Lyria 音乐生成**：基于 Google AI 的自动歌曲生成
+- **看板布局**：测试结果按分区横向看板展示
+- **草稿唯一**：每个用户每个任务始终只有一份草稿
 - **实时通知**：Socket.io 推送新任务/新提交
 - **文件上传**：音频/视频/图片，按分区自动归类存储
 - **预置媒体**：管理员上传参考媒体，测试员仅播放
@@ -38,11 +41,12 @@ AI 驱动的测试任务管理平台。管理员设计表单模板并发布任�
 ├── backend/
 │   ├── app/
 │   │   ├── main.py           # FastAPI 入口
-│   │   ├── routers/          # API 路由（auth, tasks, templates, zones, ai, lyria...）
+│   │   ├── routers/          # API 路由（auth, tasks, templates, zones, ai, gemini, lyria...）
 │   │   ├── models/models.py  # SQLAlchemy ORM
 │   │   ├── schemas/schemas.py # Pydantic 模型
 │   │   ├── core/             # 配置、数据库、安全、Socket.io
-│   │   └── lyria3/           # Google Lyria 音乐生成模块
+│   │   ├── lyria3/           # Google Lyria 音乐生成模块
+│   │   └── utils/            # 工具函数
 │   ├── requirements.txt
 │   └── Dockerfile
 ├── frontend/
@@ -107,6 +111,11 @@ QWEN_API_KEY=sk-xxx
 QWEN_ENABLE=true
 LYRIA_API_KEY=xxx
 LYRIA_ENABLE=true
+
+# Gemini AI 配置（可选）
+GEMINI_API_KEY=xxx
+GEMINI_MODEL=gemini-2.0-flash
+GEMINI_ENABLE=true
 ```
 
 ### 3. 启动服务
@@ -137,6 +146,9 @@ http://43.98.169.201:8443   # 对外分享入口（无证书警告）
 | `QWEN_ENABLE` | 否 | 是否启用 Qwen，默认 `false` |
 | `LYRIA_API_KEY` | 否 | Google AI Studio API Key |
 | `LYRIA_ENABLE` | 否 | 是否启用 Lyria，默认 `false` |
+| `GEMINI_API_KEY` | 否 | Google Gemini API Key |
+| `GEMINI_MODEL` | 否 | Gemini 模型名称，默认 `gemini-2.0-flash` |
+| `GEMINI_ENABLE` | 否 | 是否启用 Gemini，默认 `false` |
 
 ### 数据库连接字符串示例
 
@@ -285,6 +297,8 @@ npm run build
 | `/api/upload` | POST | 文件上传 |
 | `/api/ai/generate` | POST | AI 生成（Qwen） |
 | `/api/ai/status/{job_id}` | GET | 查询 AI 生成状态 |
+| `/api/gemini/generate` | POST | Gemini AI 生成 |
+| `/api/gemini/status/{job_id}` | GET | 查询 Gemini 生成状态 |
 | `/api/lyria/generate` | POST | Lyria 音乐生成 |
 | `/api/stats/dashboard` | GET | 数据看板统计 |
 | `/api/users` | GET/POST/DELETE | 人员管理（仅管理员） |
