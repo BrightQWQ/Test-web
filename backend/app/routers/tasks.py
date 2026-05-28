@@ -28,7 +28,7 @@ async def list_tasks(
         result = await db.execute(
             select(TestTask)
             .where(TestTask.status == "published")
-            .options(selectinload(TestTask.template))
+            .options(selectinload(TestTask.template), selectinload(TestTask.zone))
             .order_by(desc(TestTask.created_at))
         )
         tasks = result.scalars().all()
@@ -40,7 +40,7 @@ async def list_tasks(
 
     result = await db.execute(
         select(TestTask)
-        .options(selectinload(TestTask.template))
+        .options(selectinload(TestTask.template), selectinload(TestTask.zone))
         .order_by(desc(TestTask.created_at))
     )
     return result.scalars().all()
@@ -66,6 +66,7 @@ async def create_task(
         title=payload.title,
         description=payload.description,
         template_id=payload.template_id,
+        zone_id=payload.zone_id,
         status="draft",
         assignees=payload.assignees,
         repeatable=payload.repeatable,
@@ -75,6 +76,14 @@ async def create_task(
     db.add(task)
     await db.commit()
     await db.refresh(task)
+
+    # 重新查询以预加载关系（refresh 不会预加载 selectinload）
+    result = await db.execute(
+        select(TestTask)
+        .where(TestTask.id == task.id)
+        .options(selectinload(TestTask.template), selectinload(TestTask.zone))
+    )
+    task = result.scalar_one()
     return task
 
 
@@ -88,7 +97,7 @@ async def get_task(
     result = await db.execute(
         select(TestTask)
         .where(TestTask.id == task_id)
-        .options(selectinload(TestTask.template))
+        .options(selectinload(TestTask.template), selectinload(TestTask.zone))
     )
     task = result.scalar_one_or_none()
     if not task:
@@ -111,7 +120,7 @@ async def update_task(
     result = await db.execute(
         select(TestTask)
         .where(TestTask.id == task_id)
-        .options(selectinload(TestTask.template))
+        .options(selectinload(TestTask.template), selectinload(TestTask.zone))
     )
     task = result.scalar_one_or_none()
     if not task:
@@ -124,6 +133,14 @@ async def update_task(
 
     await db.commit()
     await db.refresh(task)
+
+    # 重新查询以预加载关系（refresh 不会预加载 selectinload）
+    result = await db.execute(
+        select(TestTask)
+        .where(TestTask.id == task_id)
+        .options(selectinload(TestTask.template), selectinload(TestTask.zone))
+    )
+    task = result.scalar_one()
 
     # 任务首次发布时，向所有在线客户端广播通知
     if old_status != "published" and task.status == "published":
@@ -142,7 +159,7 @@ async def delete_task(
     result = await db.execute(
         select(TestTask)
         .where(TestTask.id == task_id)
-        .options(selectinload(TestTask.template))
+        .options(selectinload(TestTask.template), selectinload(TestTask.zone))
     )
     task = result.scalar_one_or_none()
     if not task:

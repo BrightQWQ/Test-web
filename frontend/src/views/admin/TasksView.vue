@@ -9,6 +9,7 @@
         <thead class="bg-slate-50 text-text-secondary">
           <tr>
             <th class="text-left px-4 py-3 font-medium">标题</th>
+            <th class="text-left px-4 py-3 font-medium">分区</th>
             <th class="text-left px-4 py-3 font-medium">状态</th>
             <th class="text-left px-4 py-3 font-medium">完成方式</th>
             <th class="text-left px-4 py-3 font-medium">创建时间</th>
@@ -18,6 +19,10 @@
         <tbody>
           <tr v-for="task in tasks" :key="task.id" class="border-t border-slate-100">
             <td class="px-4 py-3">{{ task.title }}</td>
+            <td class="px-4 py-3">
+              <span v-if="task.zone" class="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary">{{ task.zone.name }}</span>
+              <span v-else class="text-xs text-text-secondary">-</span>
+            </td>
             <td class="px-4 py-3">
               <span class="text-xs px-2 py-0.5 rounded" :class="statusClass(task.status)">{{ statusLabel(task.status) }}</span>
             </td>
@@ -74,6 +79,13 @@
             </select>
           </div>
           <div>
+            <label class="block text-sm font-medium mb-1">所属分区</label>
+            <select v-model="form.zone_id" class="input">
+              <option value="">无分区</option>
+              <option v-for="z in zones" :key="z.id" :value="z.id">{{ z.name }}</option>
+            </select>
+          </div>
+          <div>
             <label class="block text-sm font-medium mb-1">完成方式</label>
             <div class="flex gap-4 text-sm">
               <label class="flex items-center gap-2 cursor-pointer">
@@ -100,12 +112,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import type { TestTask, TestTemplate } from '@/types'
-import { taskApi, templateApi } from '@/api'
+import type { TestTask, TestTemplate, Zone } from '@/types'
+import { taskApi, templateApi, zoneApi } from '@/api'
 import { formatDate } from '@/utils/format'
 
 const tasks = ref<TestTask[]>([])
 const templates = ref<TestTemplate[]>([])
+const zones = ref<Zone[]>([])
 const showModal = ref(false)
 const creating = ref(false)
 
@@ -113,13 +126,18 @@ const form = ref({
   title: '',
   description: '',
   template_id: '' as string | number,
+  zone_id: '' as string | number,
   repeatable: false,
 })
 
 onMounted(async () => {
   await loadTasks()
-  const { data } = await templateApi.list()
-  templates.value = data
+  const [{ data: tpls }, { data: zlist }] = await Promise.all([
+    templateApi.list(),
+    zoneApi.list(),
+  ])
+  templates.value = tpls
+  zones.value = zlist
 })
 
 async function loadTasks() {
@@ -158,11 +176,12 @@ async function createTask() {
       title: form.value.title,
       description: form.value.description,
       template_id: Number(form.value.template_id),
+      zone_id: form.value.zone_id ? Number(form.value.zone_id) : null,
       assignees: [],
       repeatable: form.value.repeatable,
     })
     showModal.value = false
-    form.value = { title: '', description: '', template_id: '', repeatable: false }
+    form.value = { title: '', description: '', template_id: '', zone_id: '', repeatable: false }
     await loadTasks()
   } catch (e: any) {
     alert(e.response?.data?.detail || '创建失败')

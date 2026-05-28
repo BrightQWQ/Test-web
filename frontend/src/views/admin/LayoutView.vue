@@ -17,6 +17,9 @@
         <router-link to="/admin/users" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path === '/admin/users' ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
           人员管理
         </router-link>
+        <router-link to="/admin/zones" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path === '/admin/zones' ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
+          分区管理
+        </router-link>
       </nav>
       <div class="p-4 border-t border-slate-100 space-y-3">
         <div class="flex items-center gap-2">

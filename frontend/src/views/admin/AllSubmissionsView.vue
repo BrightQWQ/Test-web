@@ -2,13 +2,20 @@
   <div>
     <div class="flex items-center justify-between mb-6">
       <h2 class="text-xl font-bold">测试结果</h2>
-      <button @click="exportCSV" class="btn-warm text-sm">导出 CSV</button>
+      <div class="flex items-center gap-3">
+        <select v-model="selectedZoneId" class="input text-sm py-1.5">
+          <option value="">全部分区</option>
+          <option v-for="z in zones" :key="z.id" :value="z.id">{{ z.name }}</option>
+        </select>
+        <button @click="exportCSV" class="btn-warm text-sm">导出 CSV</button>
+      </div>
     </div>
     <div class="card overflow-hidden">
       <table class="w-full text-sm">
         <thead class="bg-slate-50 text-text-secondary">
           <tr>
             <th class="text-left px-4 py-3 font-medium">任务</th>
+            <th class="text-left px-4 py-3 font-medium">分区</th>
             <th class="text-left px-4 py-3 font-medium">用户</th>
             <th class="text-left px-4 py-3 font-medium">状态</th>
             <th class="text-left px-4 py-3 font-medium">提交时间</th>
@@ -16,8 +23,12 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="s in submissions" :key="s.id" class="border-t border-slate-100">
-            <td class="px-4 py-3">{{ s.task_id }}</td>
+          <tr v-for="s in filteredSubmissions" :key="s.id" class="border-t border-slate-100">
+            <td class="px-4 py-3">{{ taskNameById[s.task_id] || s.task_id }}</td>
+            <td class="px-4 py-3">
+              <span v-if="zoneNameByTaskId[s.task_id]" class="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary">{{ zoneNameByTaskId[s.task_id] }}</span>
+              <span v-else class="text-xs text-text-secondary">-</span>
+            </td>
             <td class="px-4 py-3">{{ s.user?.name || s.user_id }}</td>
             <td class="px-4 py-3">
               <span class="text-xs px-2 py-0.5 rounded" :class="s.status === 'submitted' ? 'bg-accent/10 text-accent' : 'bg-primary/10 text-primary'">
@@ -25,8 +36,9 @@
               </span>
             </td>
             <td class="px-4 py-3 text-text-secondary">{{ formatDate(s.created_at) }}</td>
-            <td class="px-4 py-3">
-              <button @click="openDetail(s)" class="text-sm text-primary hover:underline">查看</button>
+            <td class="px-4 py-3 text-right space-x-2">
+              <button @click="openDetail(s)" class="text-primary hover:underline text-xs">查看</button>
+              <button v-if="authStore.user" @click="removeSubmission(s)" class="text-xs px-2 py-1 rounded bg-red-50 text-red-500 hover:bg-red-100 transition-colors">删除</button>
             </td>
           </tr>
         </tbody>
@@ -35,13 +47,16 @@
 
     <!-- 详情弹窗 -->
     <div v-if="selected" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" @click.self="selected = null">
-      <div class="card w-full max-w-2xl max-h-[85vh] overflow-auto">
+      <div class="card w-full max-w-2xl max-h-[85vh] overflow-auto min-w-0">
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-bold">测试详情</h3>
-          <button @click="selected = null" class="text-text-secondary hover:text-text-primary">✕</button>
+          <div class="flex items-center gap-3">
+            <button v-if="authStore.user && selected" @click="removeSubmission(selected)" class="text-sm px-2 py-1 rounded bg-red-50 text-red-500 hover:bg-red-100 transition-colors">删除</button>
+            <button @click="selected = null" class="text-text-secondary hover:text-text-primary">✕</button>
+          </div>
         </div>
 
-        <div class="space-y-4">
+        <div class="space-y-4 min-w-0">
           <div class="grid grid-cols-2 gap-3 text-sm">
             <div><span class="text-text-secondary">用户：</span>{{ selected.user?.name || selected.user_id }}</div>
             <div><span class="text-text-secondary">任务ID：</span>{{ selected.task_id }}</div>
@@ -65,7 +80,7 @@
                   </div>
                   <video v-if="value.type?.startsWith('video/')" :src="fullUrl(value.url)" controls class="w-full max-h-64 rounded" />
                   <audio v-else-if="value.type?.startsWith('audio/')" :src="fullUrl(value.url)" controls class="w-full" />
-                  <img v-else-if="value.type?.startsWith('image/')" :src="fullUrl(value.url)" class="max-h-48 rounded object-contain" />
+                  <img v-else-if="value.type?.startsWith('image/')" :src="fullUrl(value.url)" class="max-h-48 rounded object-contain max-w-full" />
                 </div>
 
                 <!-- 时间轴标记 -->
@@ -82,15 +97,15 @@
                     <span class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">AI 分析</span>
                     <span class="text-xs text-text-secondary">{{ value.model }}</span>
                   </div>
-                  <p class="text-sm text-text-secondary line-clamp-3">{{ value.response }}</p>
+                  <p class="text-sm text-text-secondary whitespace-pre-wrap break-words">{{ value.response }}</p>
                 </div>
 
                 <!-- AI 对话（chat 字段） -->
-                <div v-else-if="isChatMessages(value)" class="space-y-3">
+                <div v-else-if="isChatMessages(value)" class="space-y-3 max-w-full">
                   <div
                     v-for="(msg, idx) in value"
                     :key="idx"
-                    class="space-y-1 p-3 bg-white rounded-lg border border-slate-100"
+                    class="space-y-1 p-3 bg-white rounded-lg border border-slate-100 break-words"
                   >
                     <div class="flex items-center justify-between">
                       <span class="text-xs font-medium text-text-secondary">对话 {{ idx + 1 }}</span>
@@ -101,7 +116,7 @@
                     </div>
                     <div>
                       <span class="text-xs text-text-secondary">AI：</span>
-                      <span class="text-sm whitespace-pre-wrap">{{ msg.ai }}</span>
+                      <span class="text-sm whitespace-pre-wrap break-words">{{ msg.ai }}</span>
                     </div>
                   </div>
                 </div>
@@ -123,7 +138,7 @@
                     </div>
                     <div v-if="value.prompt">
                       <span class="text-xs text-text-secondary">提示词：</span>
-                      <p class="text-sm whitespace-pre-wrap">{{ value.prompt }}</p>
+                      <p class="text-sm whitespace-pre-wrap break-words">{{ value.prompt }}</p>
                     </div>
                   </div>
                   <audio v-if="value.audio_url" :src="fullUrl(value.audio_url)" controls class="w-full" />
@@ -173,21 +188,102 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import type { Submission } from '@/types'
-import { submissionApi } from '@/api'
+import { ref, onMounted, computed } from 'vue'
+import type { Submission, Zone, TestTask } from '@/types'
+import { submissionApi, zoneApi, taskApi } from '@/api'
+import { useAuthStore } from '@/stores/auth'
 import { formatDate, exportToCSV } from '@/utils/format'
 
+const authStore = useAuthStore()
+
 const submissions = ref<Submission[]>([])
+const zones = ref<Zone[]>([])
+const tasks = ref<TestTask[]>([])
 const selected = ref<Submission | null>(null)
+const selectedZoneId = ref<number | ''>('')
+
+const taskNameById = computed(() => {
+  const map: Record<number, string> = {}
+  for (const t of tasks.value) {
+    map[t.id] = t.title
+  }
+  return map
+})
+
+const zoneNameByTaskId = computed(() => {
+  const map: Record<number, string> = {}
+  for (const t of tasks.value) {
+    if (t.zone_id) {
+      const zone = zones.value.find(z => z.id === t.zone_id)
+      if (zone) map[t.id] = zone.name
+    }
+  }
+  return map
+})
+
+const filteredSubmissions = computed(() => {
+  if (!selectedZoneId.value) return submissions.value
+  const taskIdsInZone = new Set(
+    tasks.value.filter(t => t.zone_id === selectedZoneId.value).map(t => t.id)
+  )
+  return submissions.value.filter(s => taskIdsInZone.has(s.task_id))
+})
 
 onMounted(async () => {
-  const { data } = await submissionApi.list()
-  submissions.value = data
+  try {
+    const { data: subs } = await submissionApi.list()
+    submissions.value = subs
+  } catch (e: any) {
+    console.error('加载提交失败', e)
+  }
+  try {
+    const { data: zlist } = await zoneApi.list()
+    zones.value = zlist
+  } catch {
+    // 无权限查看分区，忽略
+  }
+  try {
+    const { data: tlist } = await taskApi.list()
+    tasks.value = tlist
+  } catch (e: any) {
+    console.error('加载任务失败', e)
+  }
 })
 
 function openDetail(s: Submission) {
   selected.value = s
+}
+
+async function removeSubmission(s: Submission) {
+  if (!confirm(`确定要删除用户 "${s.user?.name || s.user_id}" 的这条提交记录吗？关联的文件也会被删除。`))
+    return
+  try {
+    await submissionApi.delete(s.id)
+    submissions.value = submissions.value.filter((item) => item.id !== s.id)
+    if (selected.value?.id === s.id) {
+      selected.value = null
+    }
+  } catch (e: any) {
+    alert('删除失败：' + (e.response?.data?.detail || e.message))
+  }
+}
+
+async function deleteAll() {
+  const count = submissions.value.length
+  if (!count) {
+    alert('当前没有测试结果')
+    return
+  }
+  if (!confirm(`警告：确定要删除全部 ${count} 条测试结果吗？此操作不可恢复，关联的所有文件也会被删除。`))
+    return
+  try {
+    await submissionApi.deleteAll()
+    submissions.value = []
+    selected.value = null
+    alert('已全部删除')
+  } catch (e: any) {
+    alert('删除失败：' + (e.response?.data?.detail || e.message))
+  }
 }
 
 function isFileValue(value: any): boolean {
@@ -195,10 +291,8 @@ function isFileValue(value: any): boolean {
 }
 
 function isAIResponse(value: any): boolean {
-  return value && typeof value === 'object' && !Array.isArray(value) && (
-    ('prompt' in value && 'response' in value) ||
-    ('done' in value)
-  )
+  return value && typeof value === 'object' && !Array.isArray(value) &&
+    'prompt' in value && 'response' in value
 }
 
 function isChatMessages(value: any): boolean {

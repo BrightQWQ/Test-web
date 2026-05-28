@@ -53,6 +53,19 @@ class TestTemplate(Base):
     tasks = relationship("TestTask", back_populates="template", lazy="selectin")
 
 
+class Zone(Base):
+    """分区表：对测试任务进行分组管理。"""
+    __tablename__ = "zones"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(255), nullable=False)
+    description = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=now_utc)
+    updated_at = Column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+
+    tasks = relationship("TestTask", back_populates="zone", lazy="selectin")
+
+
 class TestTask(Base):
     """测试任务表：一次测试活动的实例。
 
@@ -64,6 +77,7 @@ class TestTask(Base):
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
     template_id = Column(Integer, ForeignKey("test_templates.id"), nullable=False)
+    zone_id = Column(Integer, ForeignKey("zones.id"), nullable=True)
     status = Column(String(50), nullable=False, default="draft")  # draft / published / closed
     assignees = Column(JSON, nullable=False, default=list)  # 指派的用户 ID 列表，空数组表示全员
     repeatable = Column(Boolean, nullable=False, default=False)  # 是否允许多次提交
@@ -73,6 +87,7 @@ class TestTask(Base):
     updated_at = Column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
 
     template = relationship("TestTemplate", back_populates="tasks")
+    zone = relationship("Zone", back_populates="tasks")
     creator = relationship("User", back_populates="tasks")
     submissions = relationship("Submission", back_populates="task", lazy="selectin")
 

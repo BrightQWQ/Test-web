@@ -14,9 +14,9 @@ router = APIRouter()
 def require_super_admin(current_user: User = Depends(get_current_user)) -> User:
     """超级管理员权限校验依赖。
 
-    仅允许 ID 为 4 的用户（筱绯QWQ）执行删除操作，硬编码保护。
+    仅允许 ID 为 1 的用户（筱绯QWQ）执行删除操作，硬编码保护。
     """
-    if current_user.id != 4:
+    if current_user.id != 1:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only super admin can perform this action",

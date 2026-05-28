@@ -5,6 +5,7 @@ import type {
   TestTemplate,
   TestTask,
   Submission,
+  Zone,
   LoginPayload,
   RegisterPayload,
   UploadResponse,
@@ -55,6 +56,10 @@ export const submissionApi = {
     client.post<Submission>('/submissions', data),
   update: (id: number, data: Partial<Submission>) =>
     client.put<Submission>(`/submissions/${id}`, data),
+  delete: (id: number) =>
+    client.delete(`/submissions/${id}`),
+  deleteAll: () =>
+    client.delete('/submissions'),
 }
 
 export const uploadApi = {
@@ -75,6 +80,13 @@ export const uploadApi = {
 
 export const statsApi = {
   dashboard: () => client.get<DashboardStats>('/stats/dashboard'),
+}
+
+export const zoneApi = {
+  list: () => client.get<Zone[]>('/zones'),
+  create: (data: Partial<Zone>) => client.post<Zone>('/zones', data),
+  update: (id: number, data: Partial<Zone>) => client.put<Zone>(`/zones/${id}`, data),
+  delete: (id: number) => client.delete(`/zones/${id}`),
 }
 
 export const aiApi = {

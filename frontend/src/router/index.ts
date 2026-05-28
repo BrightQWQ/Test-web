@@ -98,6 +98,12 @@ const router = createRouter({
           component: () => import('@/views/admin/UsersView.vue'),
           meta: { requiresRole: ['admin'] },
         },
+        {
+          path: 'zones',
+          name: 'AdminZones',
+          component: () => import('@/views/admin/ZonesView.vue'),
+          meta: { requiresRole: ['admin'] },
+        },
       ],
     },
   ],

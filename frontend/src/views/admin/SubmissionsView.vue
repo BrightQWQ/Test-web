@@ -8,7 +8,10 @@
       <div v-for="s in submissions" :key="s.id" class="card">
         <div class="flex items-center justify-between mb-2">
           <span class="font-medium">{{ s.user?.name || `用户 #${s.user_id}` }}</span>
-          <span class="text-xs text-text-secondary">{{ formatDate(s.created_at) }}</span>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-text-secondary">{{ formatDate(s.created_at) }}</span>
+            <button v-if="authStore.user" @click="removeSubmission(s)" class="text-xs px-2 py-1 rounded bg-red-50 text-red-500 hover:bg-red-100 transition-colors">删除</button>
+          </div>
         </div>
         <pre class="bg-slate-50 p-3 rounded text-xs overflow-auto">{{ JSON.stringify(s.data, null, 2) }}</pre>
       </div>
@@ -22,9 +25,11 @@ import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import type { Submission } from '@/types'
 import { submissionApi } from '@/api'
+import { useAuthStore } from '@/stores/auth'
 import { formatDate, exportToCSV } from '@/utils/format'
 
 const route = useRoute()
+const authStore = useAuthStore()
 const submissions = ref<Submission[]>([])
 
 onMounted(async () => {
@@ -32,6 +37,17 @@ onMounted(async () => {
   const { data } = await submissionApi.list(taskId)
   submissions.value = data
 })
+
+async function removeSubmission(s: Submission) {
+  if (!confirm(`确定要删除用户 "${s.user?.name || s.user_id}" 的这条提交记录吗？关联的文件也会被删除。`))
+    return
+  try {
+    await submissionApi.delete(s.id)
+    submissions.value = submissions.value.filter((item) => item.id !== s.id)
+  } catch (e: any) {
+    alert('删除失败：' + (e.response?.data?.detail || e.message))
+  }
+}
 
 function exportCSV() {
   if (!submissions.value.length) return

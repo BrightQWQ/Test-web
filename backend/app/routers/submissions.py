@@ -10,8 +10,9 @@ from typing import List
 from app.core.config import settings
 from app.core.database import get_db
 from app.dependencies.auth import get_current_user
-from app.models.models import Submission, TestTask, SubmissionFieldValue, SubmissionFile
+from app.models.models import Submission, TestTask, SubmissionFieldValue, SubmissionFile, User
 from app.schemas.schemas import SubmissionCreate, SubmissionUpdate, SubmissionResponse
+from app.dependencies.auth import require_role
 from app.core.socket import broadcast_event
 
 router = APIRouter()
@@ -27,12 +28,20 @@ def _extract_filename_from_url(url: str) -> str:
     return url.split("/")[-1]
 
 
-def _move_files_to_submission_dir(data: dict, user_id: int, submission_id: int) -> dict:
+def _sanitize_dirname(name: str) -> str:
+    """将分区名称清理为安全的目录名。"""
+    import re
+    return re.sub(r'[^\w\-一-鿿]', '_', name).strip('_') or 'default'
+
+
+def _move_files_to_submission_dir(data: dict, user_id: int, submission_id: int, zone_name: str = "") -> dict:
     """将文件从用户目录移动到提交目录，更新 URL。
 
+    按分区组织：uploads/{zone_name}/{submission_id}/{filename}
     遍历 data 中的所有字段，识别文件字段，移动文件并更新 URL。
     返回更新后的 data。
     """
+    zone_dir = _sanitize_dirname(zone_name) if zone_name else "default"
     updated_data = {}
     for key, value in data.items():
         if _is_file_field(value):
@@ -41,8 +50,8 @@ def _move_files_to_submission_dir(data: dict, user_id: int, submission_id: int) 
 
             # 旧路径：uploads/{user_id}/{filename}
             old_path = os.path.join(settings.UPLOAD_DIR, str(user_id), filename)
-            # 新路径：uploads/{submission_id}/{filename}
-            new_dir = os.path.join(settings.UPLOAD_DIR, str(submission_id))
+            # 新路径：uploads/{zone_dir}/{submission_id}/{filename}
+            new_dir = os.path.join(settings.UPLOAD_DIR, zone_dir, str(submission_id))
             new_path = os.path.join(new_dir, filename)
 
             if os.path.exists(old_path):
@@ -51,7 +60,7 @@ def _move_files_to_submission_dir(data: dict, user_id: int, submission_id: int) 
 
             # 更新 URL
             updated_value = dict(value)
-            updated_value["url"] = f"/uploads/{submission_id}/{filename}"
+            updated_value["url"] = f"/uploads/{zone_dir}/{submission_id}/{filename}"
             updated_data[key] = updated_value
         else:
             updated_data[key] = value
@@ -158,7 +167,7 @@ async def create_submission(
     - 创建后将文件移动到 submission 目录，文本存入 submission_field_values 表。
     """
     task_result = await db.execute(
-        select(TestTask).where(TestTask.id == payload.task_id).options(selectinload(TestTask.template))
+        select(TestTask).where(TestTask.id == payload.task_id).options(selectinload(TestTask.template), selectinload(TestTask.zone))
     )
     task = task_result.scalar_one_or_none()
     if not task:
@@ -188,8 +197,9 @@ async def create_submission(
     await db.commit()
     await db.refresh(submission)
 
-    # 移动文件到 submission 目录
-    updated_data = _move_files_to_submission_dir(payload.data, current_user.id, submission.id)
+    # 移动文件到 submission 目录（按分区组织）
+    zone_name = task.zone.name if task.zone else ""
+    updated_data = _move_files_to_submission_dir(payload.data, current_user.id, submission.id, zone_name)
     submission.data = updated_data
 
     # 同步文本字段到 submission_field_values 表
@@ -267,13 +277,14 @@ async def update_submission(
 
     # 获取任务信息用于字段同步
     task_result = await db.execute(
-        select(TestTask).where(TestTask.id == submission.task_id).options(selectinload(TestTask.template))
+        select(TestTask).where(TestTask.id == submission.task_id).options(selectinload(TestTask.template), selectinload(TestTask.zone))
     )
     task = task_result.scalar_one_or_none()
 
     # 更新数据：移动文件并同步字段
     if payload.data is not None:
-        updated_data = _move_files_to_submission_dir(payload.data, submission.user_id, submission.id)
+        zone_name = task.zone.name if task and task.zone else ""
+        updated_data = _move_files_to_submission_dir(payload.data, submission.user_id, submission.id, zone_name)
         submission.data = updated_data
 
         if task:
@@ -294,3 +305,91 @@ async def update_submission(
         })
 
     return submission
+
+
+@router.delete("/{submission_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_submission(
+    submission_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """删除提交记录（仅管理员）。
+
+    同时删除关联的文件（从磁盘和数据库）以及字段值记录。
+    """
+    # 权限校验：admin 角色或超级管理员（ID=1）
+    if current_user.role != "admin" and current_user.id != 1:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed")
+
+    result = await db.execute(
+        select(Submission)
+        .where(Submission.id == submission_id)
+        .options(selectinload(Submission.files), selectinload(Submission.task))
+    )
+    submission = result.scalar_one_or_none()
+    if not submission:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
+
+    # 删除磁盘上的文件（按分区组织的新路径 + 向后兼容旧路径）
+    zone_name = submission.task.zone.name if submission.task and submission.task.zone else ""
+    zone_dir = _sanitize_dirname(zone_name) if zone_name else "default"
+    zone_submission_dir = os.path.join(settings.UPLOAD_DIR, zone_dir, str(submission_id))
+    legacy_submission_dir = os.path.join(settings.UPLOAD_DIR, str(submission_id))
+    if os.path.exists(zone_submission_dir):
+        shutil.rmtree(zone_submission_dir)
+    if os.path.exists(legacy_submission_dir):
+        shutil.rmtree(legacy_submission_dir)
+
+    # 删除数据库记录（手动清理关联表，因模型未配置 cascade）
+    from sqlalchemy import delete
+    await db.execute(
+        delete(SubmissionFieldValue).where(SubmissionFieldValue.submission_id == submission_id)
+    )
+    await db.execute(
+        delete(SubmissionFile).where(SubmissionFile.submission_id == submission_id)
+    )
+    await db.execute(
+        delete(Submission).where(Submission.id == submission_id)
+    )
+    await db.commit()
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_all_submissions(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """清空所有提交记录（仅管理员）。
+
+    同时删除所有关联的文件（从磁盘和数据库）。
+    """
+    # 权限校验：admin 角色或超级管理员（ID=1）
+    if current_user.role != "admin" and current_user.id != 1:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed")
+
+    # 获取所有 submission_id
+    result = await db.execute(select(Submission.id))
+    submission_ids = [row[0] for row in result.all()]
+
+    # 删除磁盘上的文件（遍历所有分区目录 + 向后兼容旧路径）
+    if os.path.exists(settings.UPLOAD_DIR):
+        for entry in os.listdir(settings.UPLOAD_DIR):
+            entry_path = os.path.join(settings.UPLOAD_DIR, entry)
+            if os.path.isdir(entry_path):
+                if entry.isdigit():
+                    # 旧路径：uploads/{submission_id}/
+                    if int(entry) in submission_ids:
+                        shutil.rmtree(entry_path)
+                else:
+                    # 新路径：uploads/{zone_dir}/{submission_id}/
+                    for sub_entry in os.listdir(entry_path):
+                        sub_path = os.path.join(entry_path, sub_entry)
+                        if sub_entry.isdigit() and int(sub_entry) in submission_ids and os.path.isdir(sub_path):
+                            shutil.rmtree(sub_path)
+
+    # 删除数据库记录
+    from sqlalchemy import delete
+    await db.execute(delete(SubmissionFieldValue))
+    await db.execute(delete(SubmissionFile))
+    await db.execute(delete(Submission))
+    await db.commit()

@@ -84,6 +84,35 @@ class TestTemplateResponse(TestTemplateBase):
         from_attributes = True
 
 
+# ============= 分区相关 =============
+
+class ZoneBase(BaseModel):
+    """分区基础模型。"""
+    name: str
+    description: Optional[str] = None
+
+
+class ZoneCreate(ZoneBase):
+    """创建分区请求模型。"""
+    pass
+
+
+class ZoneUpdate(BaseModel):
+    """更新分区请求模型。"""
+    name: Optional[str] = None
+    description: Optional[str] = None
+
+
+class ZoneResponse(ZoneBase):
+    """分区响应模型。"""
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
 # ============= 测试任务相关 =============
 
 class TestTaskBase(BaseModel):
@@ -91,6 +120,7 @@ class TestTaskBase(BaseModel):
     title: str
     description: Optional[str] = None
     template_id: int
+    zone_id: Optional[int] = None
     status: str = "draft"
     assignees: List[int] = []
     repeatable: bool = False
@@ -106,6 +136,7 @@ class TestTaskUpdate(BaseModel):
     """更新任务请求模型（所有字段可选）。"""
     title: Optional[str] = None
     description: Optional[str] = None
+    zone_id: Optional[int] = None
     status: Optional[str] = None
     assignees: Optional[List[int]] = None
     repeatable: Optional[bool] = None
@@ -113,12 +144,13 @@ class TestTaskUpdate(BaseModel):
 
 
 class TestTaskResponse(TestTaskBase):
-    """任务响应模型（含关联模板信息）。"""
+    """任务响应模型（含关联模板和分区信息）。"""
     id: int
     created_by: int
     created_at: datetime
     updated_at: Optional[datetime] = None
     template: Optional[TestTemplateResponse] = None
+    zone: Optional[ZoneResponse] = None
 
     class Config:
         from_attributes = True

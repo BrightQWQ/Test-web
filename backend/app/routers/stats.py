@@ -27,7 +27,7 @@ async def get_dashboard_stats(
 
     recent_tasks_result = await db.execute(
         select(TestTask)
-        .options(selectinload(TestTask.template))
+        .options(selectinload(TestTask.template), selectinload(TestTask.zone))
         .order_by(desc(TestTask.created_at))
         .limit(5)
     )
@@ -35,7 +35,7 @@ async def get_dashboard_stats(
 
     recent_subs_result = await db.execute(
         select(Submission)
-        .options(selectinload(Submission.user))
+        .options(selectinload(Submission.user), selectinload(Submission.files), selectinload(Submission.field_values))
         .order_by(desc(Submission.created_at))
         .limit(5)
     )

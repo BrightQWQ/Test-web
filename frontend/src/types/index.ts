@@ -19,11 +19,20 @@ export interface TestTemplate {
   updated_at: string | null
 }
 
+export interface Zone {
+  id: number
+  name: string
+  description: string | null
+  created_at: string
+  updated_at: string | null
+}
+
 export interface TestTask {
   id: number
   title: string
   description: string | null
   template_id: number
+  zone_id: number | null
   status: 'draft' | 'published' | 'closed'
   assignees: number[]
   repeatable: boolean
@@ -32,6 +41,7 @@ export interface TestTask {
   created_at: string
   updated_at: string | null
   template?: TestTemplate
+  zone?: Zone
 }
 
 export interface SubmissionFile {

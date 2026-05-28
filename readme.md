@@ -8,11 +8,14 @@ AI 驱动的测试任务管理平台。管理员设计表单模板并发布任�
 
 - **可视化表单设计器**：拖拽字段，实时预览
 - **多角色权限**：管理员 / 测试员 / 观察员
+- **分区管理**：任务按分区归类，便于分组管理
+- **可重复提交**：任务支持单次或多次提交模式
 - **AI 对话字段**：基于阿里云 Qwen 的多模态对话（支持图片/视频分析）
 - **Lyria 音乐生成**：基于 Google AI 的自动歌曲生成
 - **实时通知**：Socket.io 推送新任务/新提交
-- **文件上传**：音频/视频/图片，带进度条
-- **预置媒体**：管理员上传，测试员仅播放
+- **文件上传**：音频/视频/图片，按分区自动归类存储
+- **预置媒体**：管理员上传参考媒体，测试员仅播放
+- **结果管理**：管理员可删除单条或全部测试结果
 
 ---
 
@@ -35,7 +38,7 @@ AI 驱动的测试任务管理平台。管理员设计表单模板并发布任�
 ├── backend/
 │   ├── app/
 │   │   ├── main.py           # FastAPI 入口
-│   │   ├── routers/          # API 路由（auth, tasks, templates, ai, lyria...）
+│   │   ├── routers/          # API 路由（auth, tasks, templates, zones, ai, lyria...）
 │   │   ├── models/models.py  # SQLAlchemy ORM
 │   │   ├── schemas/schemas.py # Pydantic 模型
 │   │   ├── core/             # 配置、数据库、安全、Socket.io
@@ -45,6 +48,20 @@ AI 驱动的测试任务管理平台。管理员设计表单模板并发布任�
 ├── frontend/
 │   ├── src/
 │   │   ├── views/            # 页面（登录、Dashboard、Admin）
+│   │   │   ├── admin/        # 管理后台
+│   │   │   │   ├── TemplatesView.vue      # 模板列表
+│   │   │   │   ├── TemplateEditView.vue   # 模板编辑/新建
+│   │   │   │   ├── TasksView.vue          # 任务管理
+│   │   │   │   ├── SubmissionsView.vue    # 单任务结果
+│   │   │   │   ├── AllSubmissionsView.vue # 全部结果
+│   │   │   │   ├── UsersView.vue          # 人员管理
+│   │   │   │   ├── ZonesView.vue          # 分区管理
+│   │   │   │   └── LayoutView.vue         # 后台布局
+│   │   │   └── dashboard/    # 测试端
+│   │   │       ├── DashboardView.vue      # 看板
+│   │   │       ├── TasksView.vue          # 任务大厅
+│   │   │       ├── TestView.vue           # 测试页面
+│   │   │       └── LayoutView.vue         # 前台布局
 │   │   ├── components/forms/ # 表单字段组件
 │   │   ├── api/              # Axios API 封装
 │   │   └── stores/           # Pinia 状态管理
@@ -101,7 +118,8 @@ docker compose up --build -d
 ### 4. 访问
 
 ```
-http://43.98.169.201
+http://43.98.169.201        # 主入口（80端口）
+http://43.98.169.201:8443   # 对外分享入口（无证书警告）
 ```
 
 ---
@@ -132,11 +150,25 @@ http://43.98.169.201
 
 ## 文件上传说明
 
-### 存储路径
+### 存储路径（按分区组织）
 
 | 部署方式 | 宿主机路径 | 容器内路径 | 访问 URL |
 |----------|-----------|-----------|---------|
-| Docker Compose | `/root/Sofi/UWU/backend/uploads/` | `/app/uploads/` | `http://<IP>/uploads/{filename}` |
+| Docker Compose | `/root/Sofi/UWU/backend/uploads/` | `/app/uploads/` | `http://<IP>/uploads/{zone}/{submission_id}/{filename}` |
+
+提交后的文件按任务所属分区自动归类：
+
+```
+backend/uploads/
+├── 默认分区/
+│   └── {submission_id}/
+│       └── xxx.mp4
+├── 歌曲评测/
+│   └── {submission_id}/
+│       └── yyy.wav
+└── default/           # 未分区的任务
+    └── {submission_id}/
+```
 
 ### 上传逻辑
 
@@ -144,13 +176,14 @@ http://43.98.169.201
 - **大小限制**：默认 100MB（`MAX_FILE_SIZE` 配置）
 - **文件类型**：音频（wav/mp3/flac/ogg/aac）、视频（mp4/mov/webm/avi）、图片（jpg/png/gif/webp/bmp）
 - **文件名**：`uuid.uuid4().hex + 原始扩展名`
+- **临时存储**：先存入 `uploads/{user_id}/`，提交后移动到分区目录
 - **写入方式**：`asyncio.to_thread()` 在线程池中执行，避免阻塞事件循环
 - **前端进度**：Axios `onUploadProgress` 提供真实上传百分比
 
 ### 文件访问链路
 
 ```
-用户浏览器 → Caddy (:80) → /uploads/* → 后端 (:8000) → 读取 backend/uploads/
+用户浏览器 → Caddy (:80) → /uploads/* → 后端 (:8000) → 读取 backend/uploads/{zone}/{submission_id}/
 ```
 
 ### 数据库记录
@@ -159,7 +192,7 @@ http://43.98.169.201
 
 | 字段 | 说明 |
 |------|------|
-| `url` | 访问路径，如 `/uploads/xxx.mp4` |
+| `url` | 访问路径，如 `/uploads/歌曲评测/123/xxx.mp4` |
 | `type` | MIME 类型 |
 | `filename` | 原始文件名 |
 | `submission_id` | 关联的提交记录 ID |
@@ -235,6 +268,29 @@ npm run build
 
 ---
 
+## API 接口概览
+
+| 路径 | 方法 | 说明 |
+|------|------|------|
+| `/api/auth/login` | POST | 登录 |
+| `/api/auth/register` | POST | 注册 |
+| `/api/auth/me` | GET | 当前用户信息 |
+| `/api/templates` | CRUD | 测试模板管理 |
+| `/api/tasks` | CRUD | 任务管理（发布/关闭/删除） |
+| `/api/zones` | CRUD | 分区管理 |
+| `/api/zones/{id}/tasks` | GET | 获取分区下的任务列表 |
+| `/api/submissions` | GET/POST | 提交列表 / 创建提交 |
+| `/api/submissions/{id}` | PUT/DELETE | 更新提交 / 删除提交（仅管理员） |
+| `/api/submissions/task/{id}/mine` | GET | 获取当前用户在指定任务的提交 |
+| `/api/upload` | POST | 文件上传 |
+| `/api/ai/generate` | POST | AI 生成（Qwen） |
+| `/api/ai/status/{job_id}` | GET | 查询 AI 生成状态 |
+| `/api/lyria/generate` | POST | Lyria 音乐生成 |
+| `/api/stats/dashboard` | GET | 数据看板统计 |
+| `/api/users` | GET/POST/DELETE | 人员管理（仅管理员） |
+
+---
+
 ## 常见问题
 
 ### 访问显示"不安全"
@@ -242,6 +298,18 @@ npm run build
 - 使用**公网 IP** 访问：`http://43.98.169.201`
 - `172.16.195.248` 是内网 IP，外网无法直接访问
 - 如需 HTTPS，配置域名并修改 `Caddyfile`
+- 如需分享给他人且无域名，可使用 `:8443` 端口（HTTP，无证书警告）
+
+### 分享给他人访问
+
+项目默认监听 `:80`。如需对外分享且无域名，可通过 `:8443` 端口访问：
+
+```bash
+# Caddyfile 中已配置 :8443
+http://43.98.169.201:8443
+```
+
+如需添加密码保护，在 `Caddyfile` 的 `:8443` 块中加入 `basicauth`。
 
 ### 数据库迁移到更大的磁盘
 
