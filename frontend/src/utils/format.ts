@@ -17,18 +17,44 @@ export function formatFileSize(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
 }
 
+function formatCell(v: any): string {
+  if (v === null || v === undefined) return ''
+  if (typeof v === 'boolean') return v ? '是' : '否'
+  if (typeof v === 'string') return v
+  if (typeof v === 'number') return String(v)
+  if (Array.isArray(v)) return v.map(formatCell).join(', ')
+  if (typeof v === 'object') return JSON.stringify(v)
+  return String(v)
+}
+
+/** 判断值是否为空（空字符串、null、undefined、空数组） */
+function isEmptyValue(v: any): boolean {
+  if (v === null || v === undefined || v === '') return true
+  if (Array.isArray(v) && v.length === 0) return true
+  return false
+}
+
 export function exportToCSV(data: Record<string, any>[], filename: string) {
   if (data.length === 0) return
 
-  const headers = Object.keys(data[0])
-  const rows = data.map((row) =>
+  // 收集所有出现过的非空字段名，过滤函数和空值
+  const allKeys = new Set<string>()
+  const cleaned = data.map((row) => {
+    const clean: Record<string, string> = {}
+    for (const [k, v] of Object.entries(row)) {
+      if (typeof v === 'function') continue
+      if (isEmptyValue(v)) continue
+      allKeys.add(k)
+      clean[k] = formatCell(v)
+    }
+    return clean
+  })
+
+  const headers = Array.from(allKeys)
+  const rows = cleaned.map((row) =>
     headers
       .map((h) => {
-        let val = row[h]
-        if (typeof val === 'boolean') val = val ? '是' : '否'
-        if (Array.isArray(val)) val = `${val.length}项`
-        if (val === null || val === undefined) val = ''
-        const str = String(val).replace(/"/g, '""')
+        const str = (row[h] ?? '').replace(/"/g, '""')
         return `"${str}"`
       })
       .join(',')
