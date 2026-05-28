@@ -73,8 +73,8 @@
     </div>
 
     <!-- 详情弹窗 -->
-    <div v-if="selected" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" @click.self="selected = null">
-      <div class="card w-full max-w-2xl max-h-[85vh] overflow-auto min-w-0">
+    <div v-if="selected" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" @click.self="selected = null">
+      <div class="card w-full max-w-5xl max-h-[90vh] overflow-auto min-w-0">
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-bold">测试详情</h3>
           <div class="flex items-center gap-3">
@@ -100,10 +100,10 @@
 
                 <!-- 文件类型 -->
                 <div v-if="isFileValue(value)">
-                  <div class="flex items-center gap-2 mb-2">
-                    <span class="text-lg">{{ fileIcon(value.type) }}</span>
-                    <span class="text-sm">{{ value.filename || value.url?.split('/').pop() }}</span>
-                    <a :href="value.url" target="_blank" class="text-xs text-primary hover:underline">下载</a>
+                  <div class="flex items-center gap-2 mb-2 min-w-0">
+                    <span class="text-lg shrink-0">{{ fileIcon(value.type) }}</span>
+                    <span class="text-sm break-all min-w-0">{{ value.filename || value.url?.split('/').pop() }}</span>
+                    <a :href="value.url" target="_blank" class="text-xs text-primary hover:underline shrink-0">下载</a>
                   </div>
                   <video v-if="value.type?.startsWith('video/')" :src="fullUrl(value.url)" controls class="w-full max-h-64 rounded" />
                   <audio v-else-if="value.type?.startsWith('audio/')" :src="fullUrl(value.url)" controls class="w-full" />
@@ -124,7 +124,7 @@
                     <span class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">AI 分析</span>
                     <span class="text-xs text-text-secondary">{{ value.model }}</span>
                   </div>
-                  <p class="text-sm text-text-secondary whitespace-pre-wrap break-words">{{ value.response }}</p>
+                  <p class="text-sm text-text-secondary whitespace-pre-wrap break-all">{{ value.response }}</p>
                 </div>
 
                 <!-- AI 对话（chat 字段） -->
@@ -139,11 +139,11 @@
                     </div>
                     <div>
                       <span class="text-xs text-text-secondary">用户：</span>
-                      <span class="text-sm">{{ msg.user }}</span>
+                      <span class="text-sm break-all">{{ msg.user }}</span>
                     </div>
                     <div>
                       <span class="text-xs text-text-secondary">AI：</span>
-                      <span class="text-sm whitespace-pre-wrap break-words">{{ msg.ai }}</span>
+                      <span class="text-sm whitespace-pre-wrap break-all">{{ msg.ai }}</span>
                     </div>
                   </div>
                 </div>
@@ -165,7 +165,7 @@
                     </div>
                     <div v-if="value.prompt">
                       <span class="text-xs text-text-secondary">提示词：</span>
-                      <p class="text-sm whitespace-pre-wrap break-words">{{ value.prompt }}</p>
+                      <p class="text-sm whitespace-pre-wrap break-all">{{ value.prompt }}</p>
                     </div>
                   </div>
                   <audio v-if="value.audio_url" :src="fullUrl(value.audio_url)" controls class="w-full" />
@@ -182,14 +182,14 @@
 
                 <!-- 普通对象：键值对卡片 -->
                 <div v-else-if="value && typeof value === 'object' && !Array.isArray(value)" class="space-y-1">
-                  <div v-for="(v, k) in value" :key="k" class="flex gap-2 text-sm">
+                  <div v-for="(v, k) in value" :key="k" class="flex gap-2 text-sm min-w-0">
                     <span class="text-text-secondary shrink-0">{{ k }}：</span>
-                    <span class="break-words">{{ formatSimpleValue(v) }}</span>
+                    <span class="break-all min-w-0">{{ formatSimpleValue(v) }}</span>
                   </div>
                 </div>
 
                 <!-- 普通文本/其他 -->
-                <div v-else class="text-sm whitespace-pre-wrap break-words">{{ formatSimpleValue(value) }}</div>
+                <div v-else class="text-sm whitespace-pre-wrap break-all">{{ formatSimpleValue(value) }}</div>
               </div>
             </div>
           </div>
@@ -201,7 +201,7 @@
               <div v-for="f in selected.files" :key="f.id" class="flex items-center gap-3 bg-slate-50 p-3 rounded">
                 <span class="text-lg">{{ fileIcon(f.type) }}</span>
                 <div class="flex-1 min-w-0">
-                  <div class="text-sm truncate">{{ f.filename || f.url.split('/').pop() }}</div>
+                  <div class="text-sm break-all">{{ f.filename || f.url.split('/').pop() }}</div>
                   <div class="text-xs text-text-secondary">{{ f.type }}</div>
                 </div>
                 <a :href="f.url" target="_blank" class="text-sm text-primary hover:underline whitespace-nowrap">打开</a>
