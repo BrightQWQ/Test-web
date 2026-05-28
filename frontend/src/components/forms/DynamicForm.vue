@@ -32,6 +32,7 @@ import SelectField from './fields/SelectField.vue'
 import FileUploadField from './fields/FileUploadField.vue'
 import TimelineField from './fields/TimelineField.vue'
 import QwenField from './fields/QwenField.vue'
+import GeminiField from './fields/GeminiField.vue'
 import PromptPreviewField from './fields/PromptPreviewField.vue'
 import PresetMediaField from './fields/PresetMediaField.vue'
 import LyriaField from './fields/LyriaField.vue'
@@ -79,6 +80,7 @@ const componentMap: Record<string, Component> = {
   video: FileUploadField,
   timeline: TimelineField,
   qwen: QwenField,
+  gemini: GeminiField,
   prompt: PromptPreviewField,
   preset_media: PresetMediaField,
   lyria: LyriaField,

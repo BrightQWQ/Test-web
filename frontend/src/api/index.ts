@@ -95,3 +95,10 @@ export const aiApi = {
   getStatus: (jobId: string) =>
     client.get<AIGenerationStatus>(`/ai/status/${jobId}`),
 }
+
+export const geminiApi = {
+  generate: (data: AIGenerationRequest) =>
+    client.post<AIGenerationResponse>('/gemini/generate', data),
+  getStatus: (jobId: string) =>
+    client.get<AIGenerationStatus>(`/gemini/status/${jobId}`),
+}

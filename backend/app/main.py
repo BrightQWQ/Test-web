@@ -7,7 +7,7 @@ import os
 from app.core.config import settings
 from app.core.database import engine, Base
 from app.core.socket import sio
-from app.routers import auth, templates, tasks, submissions, upload, ai, stats, users, lyria, zones
+from app.routers import auth, templates, tasks, submissions, upload, ai, stats, users, lyria, zones, gemini
 from app.utils.seed import seed_users
 
 
@@ -47,6 +47,7 @@ app.include_router(stats.router, prefix="/api/stats", tags=["stats"])
 app.include_router(users.router, prefix="/api/users", tags=["users"])
 app.include_router(lyria.router, prefix="/api/lyria", tags=["lyria"])
 app.include_router(zones.router, prefix="/api/zones", tags=["zones"])
+app.include_router(gemini.router, prefix="/api/gemini", tags=["gemini"])
 
 
 @app.on_event("startup")

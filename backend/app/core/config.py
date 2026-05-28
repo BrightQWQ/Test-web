@@ -29,9 +29,14 @@ class Settings(BaseSettings):
     QWEN_MAX_TOKENS: int = 1500
     QWEN_ENABLE: bool = False
 
-    # Lyria (Google AI Music) 配置（预留）
+    # Lyria (Google AI Music) 配置
     LYRIA_API_KEY: str = ""
     LYRIA_ENABLE: bool = False
+
+    # Gemini AI 配置
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.0-flash"
+    GEMINI_ENABLE: bool = False
 
     @property
     def cors_origin_list(self) -> List[str]:
