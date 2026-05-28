@@ -14,6 +14,7 @@
         :max="field.max"
         :file-type="field.type === 'audio' ? 'audio' : field.type === 'video' ? 'video' : undefined"
         :preset-file="field.type === 'preset_media' ? field.presetFile : undefined"
+        :prompt-text="field.promptText"
         :disabled="disabled"
         :form-data="formData"
         :fields="fields"
@@ -52,6 +53,7 @@ export interface FormFieldConfig {
   min?: number
   max?: number
   presetFile?: { url: string; type: string; filename: string }
+  promptText?: string
 }
 
 const props = defineProps<{

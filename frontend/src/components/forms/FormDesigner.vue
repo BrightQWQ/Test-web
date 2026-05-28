@@ -153,6 +153,17 @@
           />
         </div>
 
+        <!-- Prompt 固定文本配置 -->
+        <div v-if="selectedField.type === 'prompt'">
+          <label class="block text-xs font-medium text-text-secondary mb-1">固定 Prompt 内容</label>
+          <textarea
+            v-model="selectedField.promptText"
+            rows="6"
+            class="input text-sm resize-none"
+            placeholder="输入管理员固定的 Prompt，测试员只能查看和复制..."
+          />
+        </div>
+
         <!-- 预置媒体属性面板 -->
         <div v-if="selectedField.type === 'preset_media'">
           <label class="block text-xs font-medium text-text-secondary mb-1">预置媒体文件</label>
@@ -324,6 +335,7 @@ function addField(type: string) {
     min: 1,
     max: 5,
     options: type === 'select' ? ['选项A', '选项B', '选项C'] : undefined,
+    promptText: type === 'prompt' ? '' : undefined,
   }
   fields.value = [...fields.value, field]
   selectedId.value = field.id
