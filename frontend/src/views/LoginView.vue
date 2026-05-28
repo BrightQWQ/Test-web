@@ -15,7 +15,7 @@
     </ul>
 
     <div class="login-box">
-      <img src="/logo.png" alt="Shawfee" class="h-16 mx-auto mb-4" />
+      <img src="/logo.png" alt="Shawfee" class="h-24 mx-auto mb-4" />
       <form @submit.prevent="handleSubmit">
         <div class="user-box">
           <input v-model="form.email" type="email" required />
