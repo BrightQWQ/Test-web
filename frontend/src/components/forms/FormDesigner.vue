@@ -255,7 +255,6 @@ const fieldLibrary = [
   { type: 'prompt', label: 'AI Prompt 预览', icon: '📝' },
   { type: 'preset_media', label: '预置媒体', icon: '🎯' },
   { type: 'lyria', label: 'Lyria 生成歌曲', icon: '🎵' },
-  { type: 'chat', label: 'AI 对话', icon: '💬' },
 ]
 
 function getFieldLabel(type: string) {
