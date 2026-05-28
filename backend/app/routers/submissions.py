@@ -173,11 +173,15 @@ async def create_submission(
     if not task:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
 
-    # 非重复任务：阻止重复提交
+    # 非重复任务：阻止重复正式提交（只检查是否已有 submitted 记录）
     if not task.repeatable:
         existing = await db.execute(
             select(Submission).where(
-                and_(Submission.task_id == payload.task_id, Submission.user_id == current_user.id)
+                and_(
+                    Submission.task_id == payload.task_id,
+                    Submission.user_id == current_user.id,
+                    Submission.status == "submitted",
+                )
             )
         )
         if existing.scalar_one_or_none():
@@ -223,13 +227,17 @@ async def create_submission(
 async def get_my_submission(
     task_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: Submission = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    """获取当前用户在指定任务下的最新提交。"""
+    """获取当前用户在指定任务下的草稿（draft）。"""
     result = await db.execute(
         select(Submission)
         .where(
-            and_(Submission.task_id == task_id, Submission.user_id == current_user.id)
+            and_(
+                Submission.task_id == task_id,
+                Submission.user_id == current_user.id,
+                Submission.status == "draft",
+            )
         )
         .options(selectinload(Submission.user), selectinload(Submission.files), selectinload(Submission.field_values))
         .order_by(desc(Submission.created_at))
@@ -237,7 +245,7 @@ async def get_my_submission(
     )
     submission = result.scalar_one_or_none()
     if not submission:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No submission found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No draft found")
     return submission
 
 
