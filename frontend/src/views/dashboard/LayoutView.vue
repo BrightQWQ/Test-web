@@ -2,7 +2,7 @@
   <div class="min-h-screen">
     <header class="bg-surface border-b border-slate-100 px-6 py-4 flex items-center justify-between">
       <div class="flex items-center gap-6">
-        <img src="/logo.png" alt="Shawfee" class="h-10" />
+        <img src="/logo.png" alt="Shawfee" class="h-16" />
         <nav class="flex gap-4">
           <router-link to="/dashboard" class="text-sm hover:text-primary" :class="$route.path === '/dashboard' ? 'text-primary font-medium' : 'text-text-secondary'">
             看板
