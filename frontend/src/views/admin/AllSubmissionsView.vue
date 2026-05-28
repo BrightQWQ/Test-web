@@ -10,39 +10,66 @@
         <button @click="exportCSV" class="btn-warm text-sm">导出 CSV</button>
       </div>
     </div>
-    <div class="card overflow-hidden">
-      <table class="w-full text-sm">
-        <thead class="bg-slate-50 text-text-secondary">
-          <tr>
-            <th class="text-left px-4 py-3 font-medium">任务</th>
-            <th class="text-left px-4 py-3 font-medium">分区</th>
-            <th class="text-left px-4 py-3 font-medium">用户</th>
-            <th class="text-left px-4 py-3 font-medium">状态</th>
-            <th class="text-left px-4 py-3 font-medium">提交时间</th>
-            <th class="text-left px-4 py-3 font-medium">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="s in filteredSubmissions" :key="s.id" class="border-t border-slate-100">
-            <td class="px-4 py-3">{{ taskNameById[s.task_id] || s.task_id }}</td>
-            <td class="px-4 py-3">
-              <span v-if="zoneNameByTaskId[s.task_id]" class="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary">{{ zoneNameByTaskId[s.task_id] }}</span>
-              <span v-else class="text-xs text-text-secondary">-</span>
-            </td>
-            <td class="px-4 py-3">{{ s.user?.name || s.user_id }}</td>
-            <td class="px-4 py-3">
-              <span class="text-xs px-2 py-0.5 rounded" :class="s.status === 'submitted' ? 'bg-accent/10 text-accent' : 'bg-primary/10 text-primary'">
+
+    <!-- 看板式分区展示 -->
+    <div v-if="zoneColumns.length" class="flex gap-4 overflow-x-auto pb-2">
+      <div
+        v-for="col in zoneColumns"
+        :key="col.zone.id"
+        class="flex-shrink-0 w-80 flex flex-col max-h-[calc(100vh-180px)]"
+      >
+        <!-- 列标题 -->
+        <div class="flex items-center justify-between mb-3 px-1">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold">{{ col.zone.name }}</span>
+            <span class="text-xs px-1.5 py-0.5 rounded-full bg-slate-100 text-text-secondary">{{ col.items.length }}</span>
+          </div>
+        </div>
+
+        <!-- 提交卡片列表 -->
+        <div class="flex-1 overflow-y-auto space-y-2 pr-1">
+          <div
+            v-for="s in col.items"
+            :key="s.id"
+            class="card p-3 cursor-pointer hover:shadow-md transition-shadow"
+            @click="openDetail(s)"
+          >
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-text-secondary">{{ taskNameById[s.task_id] || s.task_id }}</span>
+              <span
+                class="text-xs px-1.5 py-0.5 rounded"
+                :class="s.status === 'submitted' ? 'bg-accent/10 text-accent' : 'bg-primary/10 text-primary'"
+              >
                 {{ s.status }}
               </span>
-            </td>
-            <td class="px-4 py-3 text-text-secondary">{{ formatDate(s.created_at) }}</td>
-            <td class="px-4 py-3 text-right space-x-2">
-              <button @click="openDetail(s)" class="text-primary hover:underline text-xs">查看</button>
-              <button v-if="authStore.user" @click="removeSubmission(s)" class="text-xs px-2 py-1 rounded bg-red-50 text-red-500 hover:bg-red-100 transition-colors">删除</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+            <div class="text-sm font-medium mb-1">{{ s.user?.name || s.user_id }}</div>
+            <div class="text-xs text-text-secondary">{{ formatDate(s.created_at) }}</div>
+
+            <!-- 快捷预览：展示表单数据前3个字段 -->
+            <div v-if="s.data && Object.keys(s.data).length" class="mt-2 space-y-1">
+              <div
+                v-for="key in Object.keys(s.data).slice(0, 3)"
+                :key="key"
+                class="text-xs truncate"
+              >
+                <span class="text-text-secondary">{{ key }}:</span>
+                <span class="ml-1">{{ formatPreviewValue(s.data[key]) }}</span>
+              </div>
+              <div v-if="Object.keys(s.data).length > 3" class="text-xs text-text-secondary">+{{ Object.keys(s.data).length - 3 }} 个字段</div>
+            </div>
+
+            <div class="mt-2 flex items-center justify-end gap-2">
+              <button @click.stop="openDetail(s)" class="text-xs text-primary hover:underline">查看</button>
+              <button v-if="authStore.user" @click.stop="removeSubmission(s)" class="text-xs text-red-500 hover:underline">删除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-else class="card p-8 text-center text-text-secondary text-sm">
+      当前没有测试结果
     </div>
 
     <!-- 详情弹窗 -->
@@ -229,6 +256,28 @@ const filteredSubmissions = computed(() => {
   return submissions.value.filter(s => taskIdsInZone.has(s.task_id))
 })
 
+/** 按分区分组的看板列数据 */
+const zoneColumns = computed(() => {
+  const columns: { zone: { id: number; name: string }; items: Submission[] }[] = []
+
+  for (const zone of zones.value) {
+    const items = filteredSubmissions.value.filter(
+      s => zoneNameByTaskId.value[s.task_id] === zone.name
+    )
+    columns.push({ zone, items })
+  }
+
+  // 未分区的提交
+  const unzoned = filteredSubmissions.value.filter(
+    s => !zoneNameByTaskId.value[s.task_id]
+  )
+  if (unzoned.length) {
+    columns.push({ zone: { id: 0, name: '未分区' }, items: unzoned })
+  }
+
+  return columns.filter(c => c.items.length > 0)
+})
+
 onMounted(async () => {
   try {
     const { data: subs } = await submissionApi.list()
@@ -334,14 +383,42 @@ function formatSimpleValue(value: any): string {
   return JSON.stringify(value)
 }
 
+/** 卡片预览：将字段值格式化为短文本 */
+function formatPreviewValue(value: any): string {
+  if (value === null || value === undefined) return '-'
+  if (typeof value === 'string') {
+    return value.length > 20 ? value.slice(0, 20) + '...' : value
+  }
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '[]'
+    return `[${value.length} 项]`
+  }
+  if (typeof value === 'object') {
+    if (value.url) return value.filename || '文件'
+    if (value.response) return value.response.slice(0, 20) + '...'
+    return `{${Object.keys(value).length} 个字段}`
+  }
+  return String(value)
+}
+
 function exportCSV() {
-  const rows = submissions.value.map(s => ({
-    任务ID: s.task_id,
+  const data = filteredSubmissions.value
+  if (!data.length) {
+    alert('当前没有可导出的数据')
+    return
+  }
+  const rows = data.map(s => ({
+    分区: zoneNameByTaskId[s.task_id] || '-',
+    任务: taskNameById[s.task_id] || s.task_id,
     用户: s.user?.name || s.user_id,
     状态: s.status,
     提交时间: formatDate(s.created_at),
     ...s.data,
   }))
-  exportToCSV(rows, 'test-results.csv')
+  const zoneLabel = selectedZoneId.value
+    ? zones.value.find(z => z.id === selectedZoneId.value)?.name || '分区'
+    : '全部'
+  exportToCSV(rows, `test-results-${zoneLabel}.csv`)
 }
 </script>
