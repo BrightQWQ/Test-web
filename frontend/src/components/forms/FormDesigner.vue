@@ -263,7 +263,7 @@ const fieldLibrary = [
   { type: 'video', label: '视频上传', icon: '🎬' },
   { type: 'timeline', label: '时间轴标记', icon: '⏱️' },
   { type: 'gemini', label: 'Gemini', icon: '✨' },
-  { type: 'prompt', label: 'AI Prompt 预览', icon: '📝' },
+  { type: 'prompt', label: 'prompt预览', icon: '📝' },
   { type: 'preset_media', label: '预置媒体', icon: '🎯' },
   { type: 'lyria', label: 'Lyria 生成歌曲', icon: '🎵' },
 ]
