@@ -337,8 +337,11 @@ async function callQwen() {
     if (result.content) {
       resultContent.value = result.content
       modelName.value = result.model || ''
-      // 不保存完整的 AI 交流原始数据，仅标记已完成
-      emit('update:modelValue', { done: true })
+      emit('update:modelValue', {
+        prompt: prompt.value,
+        response: result.content,
+        model: result.model,
+      })
     } else if (result.error) {
       errorMsg.value = result.error
     }
