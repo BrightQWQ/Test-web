@@ -71,6 +71,7 @@ export const uploadApi = {
     const formData = new FormData()
     formData.append('file', file)
     return client.post<UploadResponse>('/upload', formData, {
+      headers: { 'Content-Type': undefined },
       onUploadProgress: (progressEvent) => {
         if (onProgress && progressEvent.total) {
           const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total)

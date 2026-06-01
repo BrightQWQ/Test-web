@@ -39,6 +39,7 @@ async def create_template(
         description=payload.description,
         schema=payload.schema,
         ui_schema=payload.ui_schema,
+        preset_media=payload.preset_media,
         created_by=current_user.id,
     )
     db.add(template)
@@ -88,7 +89,7 @@ async def update_template(
     return template
 
 
-@router.delete("/{template_id}")
+@router.delete("/{template_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_template(
     template_id: int,
     db: AsyncSession = Depends(get_db),
@@ -102,4 +103,4 @@ async def delete_template(
 
     await db.delete(template)
     await db.commit()
-    return {"message": "Template deleted"}
+    return None

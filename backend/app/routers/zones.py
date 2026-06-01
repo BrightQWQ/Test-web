@@ -7,7 +7,7 @@ from typing import List
 from app.core.database import get_db
 from app.dependencies.auth import require_role, get_current_user
 from app.models.models import Zone, TestTask
-from app.schemas.schemas import ZoneCreate, ZoneUpdate, ZoneResponse
+from app.schemas.schemas import ZoneCreate, ZoneUpdate, ZoneResponse, TestTaskResponse
 
 router = APIRouter()
 
@@ -63,7 +63,7 @@ async def update_zone(
     return zone
 
 
-@router.delete("/{zone_id}")
+@router.delete("/{zone_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_zone(
     zone_id: int,
     db: AsyncSession = Depends(get_db),
@@ -80,10 +80,10 @@ async def delete_zone(
 
     await db.delete(zone)
     await db.commit()
-    return {"message": "Zone deleted"}
+    return None
 
 
-@router.get("/{zone_id}/tasks", response_model=List[ZoneResponse])
+@router.get("/{zone_id}/tasks", response_model=List[TestTaskResponse])
 async def get_zone_tasks(
     zone_id: int,
     db: AsyncSession = Depends(get_db),

@@ -149,7 +149,7 @@ async def update_task(
     return task
 
 
-@router.delete("/{task_id}")
+@router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_task(
     task_id: int,
     db: AsyncSession = Depends(get_db),
@@ -167,4 +167,4 @@ async def delete_task(
 
     await db.delete(task)
     await db.commit()
-    return {"message": "Task deleted"}
+    return None

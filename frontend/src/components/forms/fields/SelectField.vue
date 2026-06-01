@@ -1,4 +1,5 @@
 <template>
+  <!-- 下拉选择字段：从预设选项中选择一项 -->
   <div class="space-y-1">
     <label v-if="label" class="block text-sm font-medium text-text-primary">
       {{ label }}

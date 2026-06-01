@@ -1,4 +1,5 @@
 <template>
+  <!-- 单行文本字段：普通文本输入 -->
   <div class="space-y-1">
     <label v-if="label" class="block text-sm font-medium text-text-primary">
       {{ label }}

@@ -1,10 +1,12 @@
 <template>
+  <!-- 数字评分字段：点击星星设置评分，再次点击可取消 -->
   <div class="space-y-1">
     <label v-if="label" class="block text-sm font-medium text-text-primary">
       {{ label }}
       <span v-if="required" class="text-red-500">*</span>
     </label>
     <div class="flex items-center gap-1">
+      <!-- 星星按钮：点击设置评分，hover 预览高亮 -->
       <button
         v-for="n in max"
         :key="n"

@@ -30,7 +30,7 @@
             <td class="px-4 py-3 text-text-secondary">{{ formatDate(u.created_at) }}</td>
             <td class="px-4 py-3">
               <button
-                v-if="auth.user?.id === 4 && u.id !== auth.user?.id"
+                v-if="auth.isAdmin && u.id !== auth.user?.id"
                 @click="handleDelete(u)"
                 class="text-xs text-red-500 hover:text-red-600 hover:underline"
               >

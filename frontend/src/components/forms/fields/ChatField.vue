@@ -5,6 +5,7 @@
       <span v-if="required" class="text-red-500">*</span>
     </label>
 
+    <!-- 对话列表：每组包含用户提问和 AI 回复 -->
     <div class="space-y-3">
       <div
         v-for="(item, idx) in messages"
@@ -13,6 +14,7 @@
       >
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-text-secondary">对话 {{ idx + 1 }}</span>
+          <!-- 删除该组对话（至少保留一组） -->
           <button
             v-if="messages.length > 1 && !disabled"
             type="button"
@@ -22,6 +24,7 @@
             删除
           </button>
         </div>
+        <!-- 用户提问输入 -->
         <div>
           <label class="block text-xs text-text-secondary mb-1">用户</label>
           <input
@@ -31,6 +34,7 @@
             placeholder="输入问题..."
           />
         </div>
+        <!-- AI 回复输入 -->
         <div>
           <label class="block text-xs text-text-secondary mb-1">AI</label>
           <textarea
@@ -43,6 +47,7 @@
         </div>
       </div>
 
+      <!-- 添加一组新的对话 -->
       <button
         v-if="!disabled"
         type="button"

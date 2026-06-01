@@ -266,6 +266,7 @@ const fieldLibrary = [
   { type: 'gemini', label: 'Gemini', icon: '✨' },
   { type: 'prompt', label: 'Prompt 规则', icon: '📝' },
   { type: 'preset_media', label: '预置媒体', icon: '🎯' },
+  { type: 'chat', label: '对话', icon: '💬' },
   { type: 'lyria', label: 'Lyria 生成歌曲', icon: '🎵' },
 ]
 

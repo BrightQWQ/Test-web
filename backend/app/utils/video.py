@@ -206,7 +206,7 @@ def compress_video_for_gemini(input_path: str, output_path: str) -> bool:
         return False
 
 
-def process_video_editor(value: dict, submission_id: int, zone_name: str = "") -> dict:
+def process_video_editor(value: dict, submission_id: int, zone_name: str = "", purpose: str = "results") -> dict:
     """处理 video_editor 字段：裁剪片段、合并、音频处理。
 
     视频文件应已被 _move_files_to_submission_dir 移动到 submission 目录。
@@ -232,7 +232,7 @@ def process_video_editor(value: dict, submission_id: int, zone_name: str = "") -
         segments = [{"start": 0, "end": 0}]
 
     zone_dir = _sanitize_dirname(zone_name) if zone_name else "default"
-    base_dir = os.path.join(settings.UPLOAD_DIR, "results", "video", zone_dir, str(submission_id))
+    base_dir = os.path.join(settings.UPLOAD_DIR, purpose, "video", zone_dir, str(submission_id))
 
     # 优化：单一片段覆盖整个视频且无需音频处理时，直接跳过
     if len(segments) == 1 and audio_mode == "keep":
@@ -293,15 +293,8 @@ def process_video_editor(value: dict, submission_id: int, zone_name: str = "") -
     output_dir = os.path.join(base_dir, "edited")
     os.makedirs(output_dir, exist_ok=True)
 
-    # 清理旧的 edited 文件
-    for f in os.listdir(output_dir):
-        if f.startswith("edited_") and f.endswith(".mp4"):
-            try:
-                os.remove(os.path.join(output_dir, f))
-            except OSError:
-                pass
-
-    output_filename = f"edited_{uuid.uuid4().hex[:8]}.mp4"
+    # 使用固定文件名，避免每次保存草稿生成新 URL 导致前端循环自动保存
+    output_filename = "edited.mp4"
     output_path = os.path.join(output_dir, output_filename)
     print(f"[video_editor] 音频处理 mode={audio_mode} -> {output_path}")
     if not apply_audio_filter(merged_path, output_path, audio_mode):
@@ -324,13 +317,10 @@ def process_video_editor(value: dict, submission_id: int, zone_name: str = "") -
     # if os.path.exists(video_path):
     #     os.remove(video_path)
 
-    # 5. 更新 value（清空 segments 防止重复处理，标记已处理）
+    # 5. 更新 value（保留 segments 和 audio_mode，草稿阶段用户可能继续编辑）
     result = dict(value)
     result["video"] = dict(video_info)
-    result["video"]["url"] = f"/uploads/results/video/{zone_dir}/{submission_id}/edited/{output_filename}"
+    result["video"]["url"] = f"/uploads/{purpose}/video/{zone_dir}/{submission_id}/edited/{output_filename}"
     result["video"]["filename"] = output_filename
     result["video"]["type"] = "video/mp4"
-    # 清空 segments 和 audio_mode，避免对已处理视频再次裁剪
-    result["segments"] = []
-    result["audio_mode"] = "keep"
     return result

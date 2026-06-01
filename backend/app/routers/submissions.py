@@ -104,10 +104,10 @@ async def create_submission(
     zone_name = task.zone.name if task.zone else ""
     updated_data = move_files_to_submission_dir(payload.data, current_user.id, submission.id, zone_name, submission.status)
 
-    # 只在正式提交时处理 video_editor 字段
-    if submission.status == "submitted":
-        schema = task.template.schema if task and task.template else []
-        updated_data = process_video_editor_fields(updated_data, schema, submission.id, zone_name)
+    # 草稿也处理 video_editor（裁剪/黑屏等），让用户在草稿阶段就能看到效果
+    video_purpose = "results" if submission.status == "submitted" else "drafts"
+    schema = task.template.schema if task and task.template else []
+    updated_data = process_video_editor_fields(updated_data, schema, submission.id, zone_name, video_purpose)
     submission.data = updated_data
 
     # 同步文本字段到 submission_field_values 表
@@ -194,6 +194,8 @@ async def update_submission(
     task = task_result.scalar_one_or_none()
 
     will_be_submitted = payload.status == "submitted" or (submission.status == "submitted" and payload.status is None)
+    # 草稿保存到 drafts/，正式提交保存到 results/
+    video_purpose = "results" if will_be_submitted else "drafts"
 
     # 更新数据：移动文件并同步字段
     move_status = payload.status if payload.status is not None else submission.status
@@ -201,9 +203,9 @@ async def update_submission(
         zone_name = task.zone.name if task and task.zone else ""
         updated_data = move_files_to_submission_dir(payload.data, submission.user_id, submission.id, zone_name, move_status)
 
-        if will_be_submitted:
-            schema = task.template.schema if task and task.template else []
-            updated_data = process_video_editor_fields(updated_data, schema, submission.id, zone_name)
+        # 保存草稿时也处理视频编辑（裁剪/黑屏等），让用户在草稿阶段就能看到效果
+        schema = task.template.schema if task and task.template else []
+        updated_data = process_video_editor_fields(updated_data, schema, submission.id, zone_name, video_purpose)
         submission.data = updated_data
 
         if task:
@@ -212,7 +214,7 @@ async def update_submission(
         # submit() 只发送了 status 没带 data
         zone_name = task.zone.name if task and task.zone else ""
         schema = task.template.schema if task and task.template else []
-        updated_data = process_video_editor_fields(submission.data, schema, submission.id, zone_name)
+        updated_data = process_video_editor_fields(submission.data, schema, submission.id, zone_name, video_purpose)
         submission.data = updated_data
 
         if task:
@@ -223,6 +225,14 @@ async def update_submission(
 
     await db.commit()
     await db.refresh(submission)
+
+    # 重新查询以预加载关系（refresh 不会预加载 selectinload）
+    result = await db.execute(
+        select(Submission)
+        .where(Submission.id == submission.id)
+        .options(selectinload(Submission.user), selectinload(Submission.files), selectinload(Submission.field_values))
+    )
+    submission = result.scalar_one()
 
     # 提交完成时广播通知
     if submission.status == "submitted":

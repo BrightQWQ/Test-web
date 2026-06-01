@@ -84,7 +84,12 @@ onMounted(async () => {
 })
 
 let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
+let skipNextAutoSave = false
 watch(formData, () => {
+  if (skipNextAutoSave) {
+    skipNextAutoSave = false
+    return
+  }
   console.log('[TestView] formData changed:', JSON.parse(JSON.stringify(formData.value)))
   autoSaveStatus.value = '待保存...'
   if (autoSaveTimer) clearTimeout(autoSaveTimer)
@@ -108,6 +113,7 @@ async function saveDraft(silent = false): Promise<boolean> {
         submission.value = data
         // 同步更新 formData，避免后续自动保存使用过时的文件路径覆盖后端处理结果
         if (JSON.stringify(formData.value) !== JSON.stringify(data.data)) {
+          skipNextAutoSave = true
           formData.value = { ...data.data }
         }
       } catch (e: any) {

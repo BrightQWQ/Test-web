@@ -1,4 +1,5 @@
 <template>
+  <!-- 预置媒体字段：只读展示管理员上传的媒体文件（视频/音频） -->
   <div class="space-y-2">
     <label v-if="label" class="block text-sm font-medium text-text-primary">
       {{ label }}

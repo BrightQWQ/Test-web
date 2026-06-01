@@ -19,6 +19,7 @@
         @change="handleFileSelect"
       />
       <p class="text-sm text-text-secondary mb-2">拖拽文件到此处，或</p>
+      <!-- 选择文件按钮：点击打开系统文件选择器，支持拖拽上传 -->
       <button type="button" @click="fileInput?.click()" class="btn-primary text-sm" :disabled="disabled || uploading">
         {{ uploading ? `上传中 ${progress}%` : '选择文件' }}
       </button>
@@ -28,6 +29,7 @@
     <div v-else class="card p-4">
       <div class="flex items-center justify-between mb-2">
         <span class="text-sm truncate">{{ modelValue.filename || '已上传文件' }}</span>
+        <!-- 删除已上传的文件 -->
         <button v-if="!disabled" @click="$emit('update:modelValue', undefined)" class="text-red-500 text-xs hover:underline">删除</button>
       </div>
       <audio

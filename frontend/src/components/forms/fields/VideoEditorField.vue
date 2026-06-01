@@ -5,7 +5,7 @@
       <span v-if="required" class="text-red-500">*</span>
     </label>
 
-    <!-- 上传视频 -->
+    <!-- 视频上传区：支持拖拽或点击选择视频文件 -->
     <div v-if="!videoUrl" class="space-y-2">
       <div
         class="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center hover:border-primary transition-colors"
@@ -27,7 +27,7 @@
       </div>
     </div>
 
-    <!-- 视频编辑区 -->
+    <!-- 视频编辑区：播放器 + 时间轴 + 剪辑控制 -->
     <div v-else class="space-y-3">
       <!-- 视频播放器 -->
       <div class="relative rounded-lg overflow-hidden bg-black">
@@ -43,7 +43,7 @@
 
       <!-- 剪辑控制 -->
       <div v-if="duration > 0" class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
-        <!-- 音频模式 -->
+        <!-- 音频处理模式选择：提交后由服务器执行音频滤镜 -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
             <span class="text-sm font-medium">音频处理</span>
@@ -117,8 +117,9 @@
           </div>
         </div>
 
-        <!-- 片段操作按钮 -->
+        <!-- 片段操作按钮栏 -->
         <div class="flex items-center gap-2 flex-wrap">
+          <!-- 在播放位置添加 3 秒新片段 -->
           <button
             v-if="!disabled"
             type="button"
@@ -127,6 +128,7 @@
           >
             + 添加片段
           </button>
+          <!-- 将当前播放位置设为选中片段的起点 -->
           <button
             v-if="!disabled && activeSegment"
             type="button"
@@ -135,6 +137,7 @@
           >
             标记起点
           </button>
+          <!-- 将当前播放位置设为选中片段的终点 -->
           <button
             v-if="!disabled && activeSegment"
             type="button"
@@ -143,6 +146,7 @@
           >
             标记终点
           </button>
+          <!-- 删除当前选中的片段（至少保留一段） -->
           <button
             v-if="!disabled && segments.length > 1"
             type="button"
@@ -202,7 +206,7 @@
         </div>
       </div>
 
-      <!-- 删除视频 -->
+      <!-- 删除视频：清空上传的视频和剪辑数据 -->
       <button
         v-if="!disabled"
         type="button"
@@ -257,7 +261,11 @@ const activeSegmentIndex = ref(0)
 const audioMode = ref('keep')
 const isScrubbing = ref(false)
 
-const videoUrl = computed(() => props.modelValue?.video?.url || '')
+const videoUrl = computed(() => {
+  const url = props.modelValue?.video?.url || ''
+  if (!url) return ''
+  return url.startsWith('http') ? url : window.location.origin + url
+})
 
 const activeSegment = computed(() => {
   if (activeSegmentIndex.value < 0 || activeSegmentIndex.value >= segments.value.length) return null

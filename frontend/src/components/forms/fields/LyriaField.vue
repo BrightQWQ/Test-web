@@ -36,7 +36,7 @@
         </div>
       </div>
 
-      <!-- 提示词 -->
+      <!-- 提示词输入：描述音乐风格、乐器、情绪等 -->
       <div>
         <label class="block text-xs font-medium text-text-secondary mb-1">
           提示词输入
@@ -51,7 +51,7 @@
         />
       </div>
 
-      <!-- 生成按钮 -->
+      <!-- 开始生成：调用 Lyria API 生成歌曲，轮询状态最多 6 分钟 -->
       <button
         v-if="!disabled"
         type="button"
@@ -62,11 +62,12 @@
         {{ isGenerating ? `生成中 ${progress}%...` : '开始生成' }}
       </button>
 
-      <!-- 生成结果 -->
+      <!-- 生成结果：音频播放器 + 下载链接 -->
       <div v-if="audioUrl" class="space-y-3">
         <div class="card p-3 space-y-2">
           <p class="text-xs font-medium text-text-secondary">生成结果</p>
           <audio :src="audioUrl" controls class="w-full" />
+          <!-- 下载生成的音频文件 -->
           <a v-if="audioUrl" :href="audioUrl" download class="text-sm text-primary hover:underline">下载音频</a>
         </div>
         <div v-if="lyricsText" class="bg-slate-50 rounded p-3">

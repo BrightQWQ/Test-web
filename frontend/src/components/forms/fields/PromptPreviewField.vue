@@ -1,4 +1,5 @@
 <template>
+  <!-- Prompt 预览字段：只读展示 Prompt 内容，支持一键复制 -->
   <div class="space-y-1">
     <label v-if="label" class="block text-sm font-medium text-text-primary">
       {{ label }}
@@ -10,6 +11,7 @@
       </div>
       <div class="relative">
         <pre class="text-sm text-text-primary whitespace-pre-wrap font-mono bg-white p-3 rounded border border-slate-100 break-all">{{ promptText || '暂无 Prompt 内容' }}</pre>
+        <!-- 复制按钮：点击将 Prompt 文本写入剪贴板 -->
         <button
           v-if="promptText"
           type="button"

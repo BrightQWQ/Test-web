@@ -96,12 +96,13 @@ def move_files_to_submission_dir(
             new_path = os.path.join(new_dir, filename)
 
             if os.path.exists(old_path):
-                os.makedirs(new_dir, exist_ok=True)
-                shutil.copy2(old_path, new_path)
-                try:
-                    os.remove(old_path)
-                except PermissionError:
-                    pass
+                if old_path != new_path:
+                    os.makedirs(new_dir, exist_ok=True)
+                    shutil.copy2(old_path, new_path)
+                    try:
+                        os.remove(old_path)
+                    except PermissionError:
+                        pass
             elif not os.path.exists(new_path):
                 updated_data[key] = value
                 continue
@@ -123,7 +124,7 @@ def move_files_to_submission_dir(
 
 
 def process_video_editor_fields(
-    data: dict, schema: list, submission_id: int, zone_name: str = ""
+    data: dict, schema: list, submission_id: int, zone_name: str = "", purpose: str = "results"
 ) -> dict:
     """处理 data 中的 video_editor 字段：裁剪、合并、音频处理。"""
     if not schema:
@@ -139,7 +140,7 @@ def process_video_editor_fields(
         schema_item = schema_map.get(key, {})
         if schema_item.get("type") == "video_editor" and isinstance(value, dict) and value.get("video"):
             try:
-                processed = process_video_editor(value, submission_id, zone_name)
+                processed = process_video_editor(value, submission_id, zone_name, purpose)
                 updated_data[key] = processed
             except Exception as e:
                 print(f"[video_editor 处理失败] key={key}, error={e}")
@@ -158,7 +159,7 @@ async def sync_field_values(
     if not isinstance(schema, list):
         schema = []
 
-    schema_map = {item.get("key", item.get("id", "")): item for item in schema}
+    schema_map = {item.get("key", item.get("id", "")): item for item in schema if isinstance(item, dict)}
 
     await db.execute(
         delete(SubmissionFieldValue).where(SubmissionFieldValue.submission_id == submission_id)
