@@ -110,6 +110,22 @@
                   <img v-else-if="value.type?.startsWith('image/')" :src="fullUrl(value.url)" class="max-h-48 rounded object-contain max-w-full" />
                 </div>
 
+                <!-- 视频剪辑 -->
+                <div v-else-if="isVideoEditorValue(value)" class="space-y-2">
+                  <div class="flex items-center gap-2 mb-2 min-w-0">
+                    <span class="text-lg shrink-0">{{ fileIcon(value.video?.type) }}</span>
+                    <span class="text-sm break-all min-w-0">{{ value.video?.filename || value.video?.url?.split('/').pop() }}</span>
+                    <a :href="value.video?.url" target="_blank" class="text-xs text-primary hover:underline shrink-0">下载</a>
+                  </div>
+                  <video v-if="value.video?.type?.startsWith('video/')" :src="fullUrl(value.video?.url)" controls class="w-full max-h-64 rounded" />
+                  <div v-if="value.segments?.length" class="text-xs text-text-secondary">
+                    片段：{{ value.segments.map((s: any) => formatTime(s.start) + '-' + formatTime(s.end)).join(', ') }}
+                  </div>
+                  <div v-if="value.audio_mode" class="text-xs text-text-secondary">
+                    音频：{{ value.audio_mode === 'keep' ? '保留原声' : value.audio_mode === 'mute' ? '静音' : '视频黑屏' }}
+                  </div>
+                </div>
+
                 <!-- 时间轴标记 -->
                 <div v-else-if="Array.isArray(value) && value.length && value[0]?.timestamp !== undefined" class="space-y-1">
                   <div v-for="(item, idx) in value" :key="idx" class="text-sm flex gap-2">
@@ -118,13 +134,26 @@
                   </div>
                 </div>
 
-                <!-- AI 交流结果（Qwen 等） -->
-                <div v-else-if="isAIResponse(value)" class="text-sm space-y-2">
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">AI 分析</span>
-                    <span class="text-xs text-text-secondary">{{ value.model }}</span>
+                <!-- AI 交流结果（Gemini / Qwen 多轮对话） -->
+                <div v-else-if="isAIResponse(value)" class="space-y-3 max-w-full">
+                  <div
+                    v-for="(msg, idx) in aiMessages(value)"
+                    :key="idx"
+                    class="space-y-2 p-3 bg-white rounded-lg border border-slate-100 break-words"
+                  >
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">对话 {{ idx + 1 }}</span>
+                      <span class="text-xs text-text-secondary">{{ msg.model }}</span>
+                    </div>
+                    <div>
+                      <span class="text-xs text-text-secondary">用户：</span>
+                      <span class="text-sm break-all whitespace-pre-wrap">{{ msg.prompt }}</span>
+                    </div>
+                    <div>
+                      <span class="text-xs text-text-secondary">AI：</span>
+                      <span class="text-sm whitespace-pre-wrap break-all">{{ msg.response }}</span>
+                    </div>
                   </div>
-                  <p class="text-sm text-text-secondary whitespace-pre-wrap break-all">{{ value.response }}</p>
                 </div>
 
                 <!-- AI 对话（chat 字段） -->
@@ -339,9 +368,28 @@ function isFileValue(value: any): boolean {
   return value && typeof value === 'object' && value.url && value.type
 }
 
+function isVideoEditorValue(value: any): boolean {
+  return value && typeof value === 'object' && value.video && value.video.url && value.video.type
+}
+
+/** 判断是否为 AI 对话数据（支持单条对象或数组） */
 function isAIResponse(value: any): boolean {
-  return value && typeof value === 'object' && !Array.isArray(value) &&
-    'prompt' in value && 'response' in value
+  if (!value || typeof value !== 'object') return false
+  // 数组格式（多轮对话）
+  if (Array.isArray(value)) {
+    return value.length > 0 && value.every(
+      (item) => item && typeof item === 'object' && 'prompt' in item && 'response' in item
+    )
+  }
+  // 单条对象格式（向后兼容）
+  return 'prompt' in value && 'response' in value
+}
+
+/** 统一转为数组格式 */
+function aiMessages(value: any): { prompt: string; response: string; model: string }[] {
+  if (Array.isArray(value)) return value
+  if (value && 'prompt' in value) return [value]
+  return []
 }
 
 function isChatMessages(value: any): boolean {

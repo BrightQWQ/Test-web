@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import os
+import subprocess
 import uuid
 from typing import Any, Dict, List, Optional
 
@@ -13,6 +14,52 @@ router = APIRouter()
 
 # In-memory job store
 _jobs: Dict[str, Dict[str, Any]] = {}
+
+
+def _get_ffmpeg_path() -> Optional[str]:
+    """获取 FFmpeg 可执行文件路径。"""
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        # 尝试系统 PATH 中的 ffmpeg
+        for cmd in ["ffmpeg", "ffmpeg.exe"]:
+            import shutil
+            path = shutil.which(cmd)
+            if path:
+                return path
+        return None
+
+
+def _compress_video_for_gemini(input_path: str, output_path: str) -> bool:
+    """用 FFmpeg 压缩视频，降低分辨率和帧率以减少 Gemini token。
+
+    目标：480p 分辨率，2fps，单声道音频。
+    """
+    ffmpeg = _get_ffmpeg_path()
+    if not ffmpeg:
+        return False
+
+    cmd = [
+        ffmpeg,
+        "-y",
+        "-i", input_path,
+        "-vf", "scale=-2:480,fps=2",
+        "-c:v", "libx264",
+        "-preset", "fast",
+        "-crf", "28",
+        "-c:a", "aac",
+        "-b:a", "64k",
+        "-ac", "1",
+        "-movflags", "+faststart",
+        output_path,
+    ]
+
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        return result.returncode == 0 and os.path.exists(output_path)
+    except Exception:
+        return False
 
 
 def _ensure_configured():
@@ -73,12 +120,32 @@ def _url_to_base64(url: str) -> Optional[str]:
         return None
 
 
+def _url_to_path(url: str) -> Optional[str]:
+    """将 URL 转为本地文件路径。"""
+    if url.startswith("http://") or url.startswith("https://"):
+        from urllib.parse import urlparse
+        path = urlparse(url).path
+    else:
+        path = url
+    if path.startswith("/uploads/"):
+        relative_path = path[len("/uploads/"):]
+    elif path.startswith("uploads/"):
+        relative_path = path[len("uploads/"):]
+    else:
+        return None
+    file_path = os.path.join(settings.UPLOAD_DIR, relative_path)
+    return file_path if os.path.exists(file_path) else None
+
+
 def _call_gemini(
     prompt: str,
     attachments: Optional[List[Dict[str, str]]] = None,
     system_prompt: Optional[str] = None,
 ) -> str:
-    """同步调用 Google Gemini API。"""
+    """同步调用 Google Gemini API。
+
+    视频附件先经 FFmpeg 压缩（480p/2fps），再通过 client.files.upload() 上传，避免 token 超限。
+    """
     from google import genai
 
     client = genai.Client(api_key=settings.GEMINI_API_KEY)
@@ -87,22 +154,54 @@ def _call_gemini(
     if system_prompt:
         contents.append(system_prompt)
 
+    # 用于清理临时压缩文件
+    temp_files: List[str] = []
+
     if attachments:
         for att in attachments:
-            b64_data = _url_to_base64(att["url"])
-            if b64_data:
-                contents.append(b64_data)
+            file_path = _url_to_path(att["url"])
+            if file_path:
+                mime = att.get("type", "")
+                # 视频文件先压缩再上传
+                if mime.startswith("video/"):
+                    compressed = file_path + ".compressed.mp4"
+                    if _compress_video_for_gemini(file_path, compressed):
+                        file_path = compressed
+                        temp_files.append(compressed)
+
+                uploaded = client.files.upload(file=file_path)
+
+                # 视频等大文件上传后需要等待 Google 服务端处理完成
+                import time
+                max_wait = 120  # 最多等 120 秒
+                waited = 0
+                while uploaded.state == "PROCESSING" and waited < max_wait:
+                    time.sleep(2)
+                    waited += 2
+                    uploaded = client.files.get(name=uploaded.name)
+
+                if uploaded.state == "FAILED":
+                    raise Exception(f"File processing failed: {uploaded.name}")
+
+                contents.append(uploaded)
             else:
                 contents.append(f"[附件: {att.get('type', 'unknown')} {att['url']}]")
 
     contents.append(prompt)
 
-    response = client.models.generate_content(
-        model=settings.GEMINI_MODEL,
-        contents=contents,
-    )
-
-    return response.text
+    try:
+        response = client.models.generate_content(
+            model=settings.GEMINI_MODEL,
+            contents=contents,
+        )
+        return response.text
+    finally:
+        # 清理临时压缩文件
+        for temp in temp_files:
+            try:
+                os.remove(temp)
+            except Exception:
+                pass
 
 
 async def _process_generation(

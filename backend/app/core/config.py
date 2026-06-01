@@ -1,5 +1,10 @@
 from pydantic_settings import BaseSettings
+from pathlib import Path
 from typing import List
+
+
+# 基于 config.py 的位置计算 backend 根目录
+_BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 class Settings(BaseSettings):
@@ -19,8 +24,8 @@ class Settings(BaseSettings):
     # CORS 跨域配置（逗号分隔多个来源）
     CORS_ORIGINS: str = "http://localhost:5173"
 
-    # 文件上传配置
-    UPLOAD_DIR: str = "uploads"
+    # 文件上传配置（固定为 backend/uploads，不受启动工作目录影响）
+    UPLOAD_DIR: str = str(_BACKEND_ROOT / "uploads")
     MAX_FILE_SIZE: int = 104857600  # 100MB
 
     # Qwen (Dashscope) AI 配置

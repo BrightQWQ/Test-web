@@ -4,24 +4,9 @@
     <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 bg-slate-50/50">
       <span class="text-lg">✨</span>
       <span class="text-sm font-semibold text-text-primary">Gemini</span>
-      <span v-if="modelName" class="ml-auto text-xs text-text-secondary bg-slate-100 px-2 py-0.5 rounded-full">{{ modelName }}</span>
-    </div>
-
-    <!-- 引用文件区域：同表单中的视频/图片/预置媒体 -->
-    <div v-if="referencableFiles.length > 0" class="px-4 py-2 border-b border-slate-100 bg-slate-50/30">
-      <div class="text-xs text-text-secondary mb-1.5">引用表单中的文件</div>
-      <div class="flex flex-wrap gap-2">
-        <label
-          v-for="file in referencableFiles"
-          :key="file.key"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border cursor-pointer transition-colors select-none"
-          :class="selectedRefs.has(file.key) ? 'border-primary bg-primary/5 text-primary' : 'border-slate-200 hover:border-slate-300 text-text-secondary'"
-        >
-          <input type="checkbox" class="hidden" :checked="selectedRefs.has(file.key)" @change="toggleRef(file.key)" />
-          <span class="text-sm">{{ file.icon }}</span>
-          <span class="text-xs truncate max-w-[120px]">{{ file.name }}</span>
-        </label>
-      </div>
+      <span v-if="promptRule" class="ml-2 text-xs text-accent bg-accent/10 px-2 py-0.5 rounded-full truncate max-w-[150px]" :title="promptRule">
+        已关联 Prompt 规则
+      </span>
     </div>
 
     <!-- 手动上传附件列表 -->
@@ -39,24 +24,29 @@
       </div>
     </div>
 
-    <!-- 对话区域 -->
+    <!-- 对话区域（多轮对话累积显示） -->
     <div ref="chatArea" class="flex-1 overflow-y-auto px-4 py-4 space-y-4" style="max-height: 400px;">
-      <!-- 用户消息（右侧蓝色气泡） -->
-      <div v-if="prompt" class="flex justify-end">
-        <div class="max-w-[80%] bg-primary text-white text-sm rounded-2xl rounded-tr-sm px-4 py-2.5 leading-relaxed whitespace-pre-wrap">{{ prompt }}</div>
+      <!-- 历史对话列表 -->
+      <div v-for="(msg, idx) in messages" :key="idx" class="space-y-2">
+        <!-- 用户消息（右侧蓝色气泡） -->
+        <div class="flex justify-end">
+          <div class="max-w-[80%] bg-primary text-white text-sm rounded-2xl rounded-tr-sm px-4 py-2.5 leading-relaxed whitespace-pre-wrap">
+            {{ msg.prompt }}
+          </div>
+        </div>
+
+        <!-- AI 回复（左侧灰色气泡） -->
+        <div class="flex justify-start gap-2">
+          <div class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center shrink-0 mt-0.5">
+            <span class="text-sm">✨</span>
+          </div>
+          <div class="max-w-[80%] bg-slate-100 text-text-primary text-sm rounded-2xl rounded-tl-sm px-4 py-2.5 leading-relaxed whitespace-pre-wrap">
+            {{ msg.response }}
+          </div>
+        </div>
       </div>
 
-      <!-- AI 回复（左侧灰色气泡） -->
-      <div v-if="resultContent" class="flex justify-start gap-2">
-        <div class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center shrink-0 mt-0.5">
-          <span class="text-sm">✨</span>
-        </div>
-        <div class="max-w-[80%] bg-slate-100 text-text-primary text-sm rounded-2xl rounded-tl-sm px-4 py-2.5 leading-relaxed whitespace-pre-wrap">
-          {{ resultContent }}
-        </div>
-      </div>
-
-      <!-- 生成中加载动画 -->
+      <!-- 当前生成中 -->
       <div v-if="generating" class="flex justify-start gap-2">
         <div class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
           <span class="text-sm">✨</span>
@@ -76,10 +66,10 @@
       </div>
 
       <!-- 空状态 -->
-      <div v-if="!prompt && !resultContent && !generating" class="flex flex-col items-center justify-center h-full text-text-secondary py-8">
+      <div v-if="messages.length === 0 && !generating" class="flex flex-col items-center justify-center h-full text-text-secondary py-8">
         <span class="text-3xl mb-2">✨</span>
         <span class="text-sm">输入内容，开始对话</span>
-        <span v-if="referencableFiles.length > 0" class="text-xs mt-1">可引用上方勾选框中的文件一起提问</span>
+        <span v-if="promptRule" class="text-xs mt-1 text-accent">已自动关联 Prompt 规则</span>
       </div>
     </div>
 
@@ -131,29 +121,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import { geminiApi, uploadApi } from '@/api'
-import type { UploadResponse } from '@/types'
 
-/** 同表单字段配置（用于提取可引用文件） */
+interface ChatMessage {
+  prompt: string
+  response: string
+  model: string
+}
+
 interface FormFieldConfig {
   id: string
   type: string
   key: string
   label: string
-}
-
-/** 可引用的文件信息 */
-interface ReferencableFile {
-  key: string
-  name: string
-  url: string
-  type: string
-  icon: string
+  promptText?: string
 }
 
 const props = defineProps<{
-  modelValue?: { prompt?: string; response?: string; model?: string }
+  modelValue?: ChatMessage[]
   label?: string
   required?: boolean
   description?: string
@@ -163,58 +149,36 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  'update:modelValue': [value: { prompt?: string; response?: string; model?: string }]
+  'update:modelValue': [value: ChatMessage[]]
 }>()
 
 // ========== 状态 ==========
-const inputText = ref('')              // 输入框内容
-const prompt = ref(props.modelValue?.prompt || '')      // 已发送的 Prompt
-const generating = ref(false)          // 是否正在生成
-const resultContent = ref(props.modelValue?.response || '')  // AI 回复内容
-const modelName = ref(props.modelValue?.model || '')     // 使用的模型名称
-const errorMsg = ref('')               // 错误提示
-const chatArea = ref<HTMLElement>()   // 对话区域 DOM（用于自动滚动）
-const fileInput = ref<HTMLInputElement | null>(null)  // 文件输入框
-const selectedRefs = ref<Set<string>>(new Set())        // 已勾选的引用文件 key
+const inputText = ref('')
+const generating = ref(false)
+const errorMsg = ref('')
+const chatArea = ref<HTMLElement>()
+const fileInput = ref<HTMLInputElement | null>(null)
 const manualAttachments = ref<{ name: string; url: string; type: string; icon: string }[]>([])
 
 // ========== 计算属性 ==========
 
-/** 从同表单其他字段中提取可引用的文件（视频/音频/预置媒体） */
-const referencableFiles = computed((): ReferencableFile[] => {
-  const files: ReferencableFile[] = []
-  if (!props.formData || !props.fields) return files
+/** 从同表单字段中读取 Prompt 规则内容 */
+const promptRule = computed(() => {
+  if (!props.fields) return ''
+  const promptField = props.fields.find((f) => f.type === 'prompt')
+  if (!promptField) return ''
+  // 优先从字段配置中读取 promptText
+  if (promptField.promptText) return promptField.promptText
+  // 其次从 formData 中读取
+  const val = props.formData?.[promptField.key]
+  if (typeof val === 'string') return val
+  return ''
+})
 
-  for (const field of props.fields) {
-    if (field.type === 'gemini') continue // 不引用自己
-
-    const value = props.formData[field.key]
-    if (!value) continue
-
-    // 文件上传字段 (audio/video) -> { url, filename, type }
-    if ((field.type === 'audio' || field.type === 'video') && value.url) {
-      files.push({
-        key: field.key,
-        name: value.filename || field.label,
-        url: value.url,
-        type: value.type || field.type,
-        icon: field.type === 'audio' ? '🎵' : '🎬',
-      })
-    }
-
-    // 预置媒体字段 -> { url, type, filename }
-    if (field.type === 'preset_media' && value.url) {
-      files.push({
-        key: field.key,
-        name: value.filename || field.label,
-        url: value.url,
-        type: value.type || 'video',
-        icon: value.type?.startsWith('audio') ? '🎵' : value.type?.startsWith('video') ? '🎬' : '🖼️',
-      })
-    }
-  }
-
-  return files
+/** 对话消息列表 */
+const messages = computed({
+  get: () => props.modelValue || [],
+  set: (val) => emit('update:modelValue', val),
 })
 
 /** 将相对 URL 转为完整 URL */
@@ -223,36 +187,12 @@ function fullUrl(url: string): string {
   return window.location.origin + url
 }
 
-/** 所有附件 = 手动上传 + 引用的表单文件 */
+/** 所有附件 = 手动上传 */
 const allAttachments = computed(() => {
-  const attachments: { url: string; type: string }[] = []
-
-  for (const f of manualAttachments.value) {
-    attachments.push({ url: fullUrl(f.url), type: f.type })
-  }
-
-  for (const key of selectedRefs.value) {
-    const file = referencableFiles.value.find((f) => f.key === key)
-    if (file) {
-      attachments.push({ url: fullUrl(file.url), type: file.type })
-    }
-  }
-
-  return attachments
+  return manualAttachments.value.map((f) => ({ url: fullUrl(f.url), type: f.type }))
 })
 
 // ========== 交互方法 ==========
-
-/** 切换引用文件的勾选状态 */
-function toggleRef(key: string) {
-  const next = new Set(selectedRefs.value)
-  if (next.has(key)) {
-    next.delete(key)
-  } else {
-    next.add(key)
-  }
-  selectedRefs.value = next
-}
 
 /** 自动滚动对话区域到底部 */
 function scrollToBottom() {
@@ -296,7 +236,6 @@ async function handleFileSelect(e: Event) {
     setTimeout(() => { errorMsg.value = '' }, 3000)
   }
 
-  // 重置 input 以便重复选择同一文件
   if (fileInput.value) fileInput.value.value = ''
 }
 
@@ -305,17 +244,14 @@ function removeManualAttachment(idx: number) {
   manualAttachments.value.splice(idx, 1)
 }
 
-/** 调用 Gemini API：发送 Prompt + 附件，轮询获取结果 */
+/** 调用 Gemini API */
 async function callGemini() {
   if ((!inputText.value.trim() && allAttachments.value.length === 0) || generating.value) return
 
-  // 保存当前输入作为用户消息，清空输入框
-  prompt.value = inputText.value.trim() || '请分析附件内容'
+  const currentPrompt = inputText.value.trim() || '请分析附件内容'
   inputText.value = ''
   generating.value = true
   errorMsg.value = ''
-  resultContent.value = ''
-  modelName.value = ''
 
   nextTick(() => {
     const textarea = document.querySelector('textarea')
@@ -325,24 +261,32 @@ async function callGemini() {
   scrollToBottom()
 
   try {
-    const { data: genRes } = await geminiApi.generate({
-      prompt: prompt.value,
+    const payload: any = {
+      prompt: currentPrompt,
       attachments: allAttachments.value,
-    })
+    }
+
+    // 如果同表单有 Prompt 规则，作为 system_prompt 传入
+    if (promptRule.value) {
+      payload.system_prompt = promptRule.value
+    }
+
+    const { data: genRes } = await geminiApi.generate(payload)
     const jobId = genRes.job_id
 
     // 轮询查询生成结果
     const result = await pollStatus(jobId)
 
     if (result.content) {
-      resultContent.value = result.content
-      modelName.value = result.model || ''
-      // 不保存完整的 AI 交流原始数据，仅标记已完成
-      emit('update:modelValue', {
-        prompt: prompt.value,
-        response: result.content,
-        model: result.model,
-      })
+      // 追加新对话到列表
+      messages.value = [
+        ...messages.value,
+        {
+          prompt: currentPrompt,
+          response: result.content,
+          model: result.model || '',
+        },
+      ]
     } else if (result.error) {
       errorMsg.value = result.error
     }
@@ -354,7 +298,7 @@ async function callGemini() {
   }
 }
 
-/** 轮询查询 AI 生成任务状态（每秒查询一次，最多 60 秒） */
+/** 轮询查询 AI 生成任务状态 */
 async function pollStatus(jobId: string, maxAttempts = 60): Promise<{ content?: string; model?: string; error?: string }> {
   for (let i = 0; i < maxAttempts; i++) {
     await new Promise((r) => setTimeout(r, 1000))

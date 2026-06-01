@@ -38,3 +38,5 @@ backend/uploads/
 
 # Logs
 *.log
+.vite/
+backend/test_output/

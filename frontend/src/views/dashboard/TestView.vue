@@ -85,6 +85,7 @@ onMounted(async () => {
 
 let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
 watch(formData, () => {
+  console.log('[TestView] formData changed:', JSON.parse(JSON.stringify(formData.value)))
   autoSaveStatus.value = '待保存...'
   if (autoSaveTimer) clearTimeout(autoSaveTimer)
   autoSaveTimer = setTimeout(() => {
@@ -102,8 +103,21 @@ async function saveDraft(silent = false): Promise<boolean> {
       status: 'draft' as const,
     }
     if (submission.value) {
-      const { data } = await submissionApi.update(submission.value.id, payload)
-      submission.value = data
+      try {
+        const { data } = await submissionApi.update(submission.value.id, payload)
+        submission.value = data
+        // 同步更新 formData，避免后续自动保存使用过时的文件路径覆盖后端处理结果
+        formData.value = { ...data.data }
+      } catch (e: any) {
+        // 404 说明 submission 已被删除，重置后重新创建
+        if (e.response?.status === 404) {
+          submission.value = null
+          const { data } = await submissionApi.create(payload)
+          submission.value = data
+        } else {
+          throw e
+        }
+      }
     } else {
       const { data } = await submissionApi.create(payload)
       submission.value = data

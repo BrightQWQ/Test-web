@@ -82,6 +82,66 @@ AI 驱动的测试任务管理平台。管理员设计表单模板并发布任�
 
 ---
 
+## 本地开发
+
+### 环境要求
+
+- Python 3.11+
+- Node.js 18+
+- SQLite（开发用，无需额外安装）
+
+### 1. 启动后端
+
+```bash
+cd backend
+pip install -r requirements.txt
+python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+后端默认运行在 `http://localhost:8000`，API 文档在 `http://localhost:8000/docs`。
+
+**局域网访问**：加 `--host 0.0.0.0` 后，同一网络内的其他设备可通过你的局域网 IP 访问后端。
+
+### 2. 启动前端
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+前端开发服务器默认运行在 `http://localhost:5173`，已配置自动代理 `/api` 到 `http://localhost:8000`。
+
+### 3. 访问地址
+
+| 场景 | 地址 |
+|------|------|
+| 本机访问前端 | `http://localhost:5173` |
+| 局域网访问前端 | `http://<本机IP>:5173`（例：`http://192.168.10.96:5173`） |
+| 本机访问后端 API | `http://localhost:8000` |
+| API 文档 | `http://localhost:8000/docs` |
+
+查看本机局域网 IP：
+```bash
+# Windows
+ipconfig | findstr "IPv4"
+# macOS/Linux
+ipconfig getifaddr en0  # 或 ifconfig / ip addr
+```
+
+### 4. 局域网访问的 CORS 配置
+
+其他设备通过 IP 访问时，需要把该地址加入 `backend/.env` 的 `CORS_ORIGINS`：
+
+```bash
+# 将 192.168.10.96 替换为你的实际局域网 IP
+CORS_ORIGINS=http://localhost:5173,http://192.168.10.96:5173
+```
+
+多个来源用逗号分隔，**修改后需重启后端**。
+
+---
+
 ## 快速开始（Docker Compose）
 
 ### 1. 克隆项目
