@@ -25,22 +25,22 @@
     </div>
 
     <!-- 手动上传附件列表 -->
-    <div v-if="manualAttachments.length > 0" class="px-4 py-2 border-b border-slate-100">
+    <div v-if="chat.manualAttachments.length > 0" class="px-4 py-2 border-b border-slate-100">
       <div class="flex flex-wrap gap-2">
         <div
-          v-for="(file, idx) in manualAttachments"
+          v-for="(file, idx) in chat.manualAttachments"
           :key="idx"
           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-primary bg-primary/5 text-primary text-xs"
         >
           <span>{{ file.icon }}</span>
           <span class="truncate max-w-[120px]">{{ file.name }}</span>
-          <button type="button" class="hover:text-red-500 ml-0.5" @click="removeManualAttachment(idx)">×</button>
+          <button type="button" class="hover:text-red-500 ml-0.5" @click="chat.removeManualAttachment(idx)">×</button>
         </div>
       </div>
     </div>
 
     <!-- 对话区域 -->
-    <div ref="chatArea" class="flex-1 overflow-y-auto px-4 py-4 space-y-4" style="max-height: 400px;">
+    <div ref="chat.chatArea" class="flex-1 overflow-y-auto px-4 py-4 space-y-4" style="max-height: 400px;">
       <!-- 用户消息（右侧蓝色气泡） -->
       <div v-if="prompt" class="flex justify-end">
         <div class="max-w-[80%] bg-primary text-white text-sm rounded-2xl rounded-tr-sm px-4 py-2.5 leading-relaxed whitespace-pre-wrap">{{ prompt }}</div>
@@ -57,7 +57,7 @@
       </div>
 
       <!-- 生成中加载动画 -->
-      <div v-if="generating" class="flex justify-start gap-2">
+      <div v-if="chat.generating" class="flex justify-start gap-2">
         <div class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
           <span class="text-sm">🤖</span>
         </div>
@@ -71,12 +71,12 @@
       </div>
 
       <!-- 错误提示 -->
-      <div v-if="errorMsg" class="flex justify-center">
-        <div class="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{{ errorMsg }}</div>
+      <div v-if="chat.errorMsg" class="flex justify-center">
+        <div class="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{{ chat.errorMsg }}</div>
       </div>
 
       <!-- 空状态 -->
-      <div v-if="!prompt && !resultContent && !generating" class="flex flex-col items-center justify-center h-full text-text-secondary py-8">
+      <div v-if="!prompt && !resultContent && !chat.generating" class="flex flex-col items-center justify-center h-full text-text-secondary py-8">
         <span class="text-3xl mb-2">🤖</span>
         <span class="text-sm">输入内容，开始对话</span>
         <span v-if="referencableFiles.length > 0" class="text-xs mt-1">可引用上方勾选框中的文件一起提问</span>
@@ -89,8 +89,8 @@
         <!-- 附件上传按钮 -->
         <button
           type="button"
-          @click="fileInput?.click()"
-          :disabled="disabled || generating"
+          @click="chat.fileInput?.click()"
+          :disabled="disabled || chat.generating"
           class="shrink-0 p-2.5 text-text-secondary hover:text-primary hover:bg-slate-50 rounded-xl transition-colors disabled:opacity-40"
           title="上传图片/视频"
         >
@@ -98,31 +98,31 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
           </svg>
         </button>
-        <input type="file" accept="image/*,video/*" class="hidden" ref="fileInput" @change="handleFileSelect" />
+        <input type="file" accept="image/*,video/*" class="hidden" ref="chat.fileInput" @change="chat.handleFileSelect" />
 
         <textarea
-          v-model="inputText"
-          :disabled="disabled || generating"
+          v-model="chat.inputText"
+          :disabled="disabled || chat.generating"
           rows="1"
           class="flex-1 resize-none text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
           placeholder="输入 Prompt，调用 Qwen 进行测试..."
-          @keydown.enter.prevent="handleEnter"
-          @input="autoResize"
+          @keydown.enter.prevent="onEnter"
+          @input="chat.autoResize"
         />
         <button
           type="button"
           @click="callQwen"
-          :disabled="disabled || (!inputText.trim() && allAttachments.length === 0) || generating"
+          :disabled="disabled || (!chat.inputText.trim() && allAttachments.length === 0) || chat.generating"
           class="shrink-0 px-4 py-2.5 bg-primary text-white text-sm font-medium rounded-xl hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
         >
-          <svg v-if="generating" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+          <svg v-if="chat.generating" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
           </svg>
           <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
           </svg>
-          {{ generating ? '生成中' : '发送' }}
+          {{ chat.generating ? '生成中' : '发送' }}
         </button>
       </div>
       <p v-if="description" class="text-xs text-text-secondary mt-2">{{ description }}</p>
@@ -131,9 +131,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue'
-import { aiApi, uploadApi } from '@/api'
-import type { UploadResponse } from '@/types'
+import { ref, computed } from 'vue'
+import { aiApi } from '@/api'
+import { useAIChat } from '@/composables/useAIChat'
 
 /** 同表单字段配置（用于提取可引用文件） */
 interface FormFieldConfig {
@@ -166,32 +166,25 @@ const emit = defineEmits<{
   'update:modelValue': [value: { prompt?: string; response?: string; model?: string }]
 }>()
 
-// ========== 状态 ==========
-const inputText = ref('')              // 输入框内容
-const prompt = ref(props.modelValue?.prompt || '')      // 已发送的 Prompt
-const generating = ref(false)          // 是否正在生成
-const resultContent = ref(props.modelValue?.response || '')  // AI 回复内容
-const modelName = ref(props.modelValue?.model || '')     // 使用的模型名称
-const errorMsg = ref('')               // 错误提示
-const chatArea = ref<HTMLElement>()   // 对话区域 DOM（用于自动滚动）
-const fileInput = ref<HTMLInputElement | null>(null)  // 文件输入框
-const selectedRefs = ref<Set<string>>(new Set())        // 已勾选的引用文件 key
-const manualAttachments = ref<{ name: string; url: string; type: string; icon: string }[]>([])
+// 通用 AI 聊天逻辑
+const chat = useAIChat({ generate: aiApi.generate, getStatus: aiApi.getStatus })
 
-// ========== 计算属性 ==========
+// Qwen 特有状态
+const prompt = ref(props.modelValue?.prompt || '')
+const resultContent = ref(props.modelValue?.response || '')
+const modelName = ref(props.modelValue?.model || '')
+const selectedRefs = ref<Set<string>>(new Set())
 
-/** 从同表单其他字段中提取可引用的文件（视频/音频/预置媒体） */
+// 从同表单其他字段中提取可引用的文件
 const referencableFiles = computed((): ReferencableFile[] => {
   const files: ReferencableFile[] = []
   if (!props.formData || !props.fields) return files
 
   for (const field of props.fields) {
-    if (field.type === 'qwen') continue // 不引用自己
-
+    if (field.type === 'qwen') continue
     const value = props.formData[field.key]
     if (!value) continue
 
-    // 文件上传字段 (audio/video) -> { url, filename, type }
     if ((field.type === 'audio' || field.type === 'video') && value.url) {
       files.push({
         key: field.key,
@@ -202,7 +195,6 @@ const referencableFiles = computed((): ReferencableFile[] => {
       })
     }
 
-    // 预置媒体字段 -> { url, type, filename }
     if (field.type === 'preset_media' && value.url) {
       files.push({
         key: field.key,
@@ -213,126 +205,50 @@ const referencableFiles = computed((): ReferencableFile[] => {
       })
     }
   }
-
   return files
 })
 
-/** 将相对 URL 转为完整 URL */
-function fullUrl(url: string): string {
-  if (url.startsWith('http')) return url
-  return window.location.origin + url
-}
-
-/** 所有附件 = 手动上传 + 引用的表单文件 */
+// 所有附件 = 手动上传 + 引用的表单文件
 const allAttachments = computed(() => {
   const attachments: { url: string; type: string }[] = []
-
-  for (const f of manualAttachments.value) {
-    attachments.push({ url: fullUrl(f.url), type: f.type })
+  for (const f of chat.manualAttachments.value) {
+    attachments.push({ url: chat.fullUrl(f.url), type: f.type })
   }
-
   for (const key of selectedRefs.value) {
     const file = referencableFiles.value.find((f) => f.key === key)
-    if (file) {
-      attachments.push({ url: fullUrl(file.url), type: file.type })
-    }
+    if (file) attachments.push({ url: chat.fullUrl(file.url), type: file.type })
   }
-
   return attachments
 })
 
-// ========== 交互方法 ==========
-
-/** 切换引用文件的勾选状态 */
 function toggleRef(key: string) {
   const next = new Set(selectedRefs.value)
-  if (next.has(key)) {
-    next.delete(key)
-  } else {
-    next.add(key)
-  }
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
   selectedRefs.value = next
 }
 
-/** 自动滚动对话区域到底部 */
-function scrollToBottom() {
-  nextTick(() => {
-    if (chatArea.value) {
-      chatArea.value.scrollTop = chatArea.value.scrollHeight
-    }
-  })
-}
+const onEnter = chat.handleEnter(callQwen)
 
-/** 自动调整输入框高度 */
-function autoResize(e: Event) {
-  const target = e.target as HTMLTextAreaElement
-  target.style.height = 'auto'
-  target.style.height = Math.min(target.scrollHeight, 120) + 'px'
-}
-
-/** Enter 发送，Shift+Enter 换行 */
-function handleEnter(e: KeyboardEvent) {
-  if (!e.shiftKey) {
-    callQwen()
-  }
-}
-
-/** 手动选择文件上传 */
-async function handleFileSelect(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (!file) return
-
-  try {
-    const { data } = await uploadApi.upload(file)
-    const icon = data.type.startsWith('image') ? '🖼️' : data.type.startsWith('video') ? '🎬' : '📎'
-    manualAttachments.value.push({
-      name: data.filename,
-      url: data.url,
-      type: data.type,
-      icon,
-    })
-  } catch {
-    errorMsg.value = '附件上传失败'
-    setTimeout(() => { errorMsg.value = '' }, 3000)
-  }
-
-  // 重置 input 以便重复选择同一文件
-  if (fileInput.value) fileInput.value.value = ''
-}
-
-/** 移除手动上传的附件 */
-function removeManualAttachment(idx: number) {
-  manualAttachments.value.splice(idx, 1)
-}
-
-/** 调用 Qwen API：发送 Prompt + 附件，轮询获取结果 */
 async function callQwen() {
-  if ((!inputText.value.trim() && allAttachments.value.length === 0) || generating.value) return
+  if ((!chat.inputText.value.trim() && allAttachments.value.length === 0) || chat.generating.value) return
 
-  // 保存当前输入作为用户消息，清空输入框
-  prompt.value = inputText.value.trim() || '请分析附件内容'
-  inputText.value = ''
-  generating.value = true
-  errorMsg.value = ''
+  prompt.value = chat.inputText.value.trim() || '请分析附件内容'
+  chat.inputText.value = ''
+  chat.generating.value = true
+  chat.errorMsg.value = ''
   resultContent.value = ''
   modelName.value = ''
 
-  nextTick(() => {
-    const textarea = document.querySelector('textarea')
-    if (textarea) textarea.style.height = 'auto'
-  })
-
-  scrollToBottom()
+  chat.resetTextarea()
+  chat.scrollToBottom()
 
   try {
     const { data: genRes } = await aiApi.generate({
       prompt: prompt.value,
       attachments: allAttachments.value,
     })
-    const jobId = genRes.job_id
-
-    // 轮询查询生成结果
-    const result = await pollStatus(jobId)
+    const result = await chat.pollStatus(genRes.job_id)
 
     if (result.content) {
       resultContent.value = result.content
@@ -343,34 +259,13 @@ async function callQwen() {
         model: result.model,
       })
     } else if (result.error) {
-      errorMsg.value = result.error
+      chat.errorMsg.value = result.error
     }
   } catch (e: any) {
-    errorMsg.value = e.response?.data?.detail || '调用失败'
+    chat.errorMsg.value = e.response?.data?.detail || '调用失败'
   } finally {
-    generating.value = false
-    scrollToBottom()
+    chat.generating.value = false
+    chat.scrollToBottom()
   }
-}
-
-/** 轮询查询 AI 生成任务状态（每秒查询一次，最多 60 秒） */
-async function pollStatus(jobId: string, maxAttempts = 60): Promise<{ content?: string; model?: string; error?: string }> {
-  for (let i = 0; i < maxAttempts; i++) {
-    await new Promise((r) => setTimeout(r, 1000))
-    const { data } = await aiApi.getStatus(jobId)
-
-    if (data.status === 'completed' && data.result) {
-      return {
-        content: data.result.content,
-        model: data.result.model,
-      }
-    }
-    if (data.status === 'failed') {
-      return { error: data.error || '生成失败' }
-    }
-
-    scrollToBottom()
-  }
-  return { error: '生成超时，请稍后查询' }
 }
 </script>

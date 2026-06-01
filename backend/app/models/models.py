@@ -109,8 +109,8 @@ class Submission(Base):
 
     task = relationship("TestTask", back_populates="submissions")
     user = relationship("User", back_populates="submissions")
-    files = relationship("SubmissionFile", back_populates="submission", lazy="selectin")
-    field_values = relationship("SubmissionFieldValue", back_populates="submission", lazy="selectin")
+    files = relationship("SubmissionFile", back_populates="submission", lazy="selectin", cascade="all, delete-orphan")
+    field_values = relationship("SubmissionFieldValue", back_populates="submission", lazy="selectin", cascade="all, delete-orphan")
 
 
 class SubmissionFile(Base):

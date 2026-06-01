@@ -85,6 +85,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { lyriaApi } from '@/api'
 
 const props = defineProps<{
   modelValue?: Record<string, any>
@@ -114,14 +115,11 @@ const canGenerate = computed(() => {
   return internalValue.value.prompt?.trim()
 })
 
+function sleep(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
 async function handleGenerate() {
-  console.log('[Lyria] ========== 按钮被点击 ==========')
-  console.log('[Lyria] 开始生成', {
-    song_name: internalValue.value.song_name,
-    model: internalValue.value.model,
-    output_format: internalValue.value.output_format,
-    prompt: internalValue.value.prompt,
-  })
   isGenerating.value = true
   progress.value = 0
   error.value = ''
@@ -129,72 +127,34 @@ async function handleGenerate() {
   lyricsText.value = ''
 
   try {
-    const token = localStorage.getItem('token')
-    console.log('[Lyria] token:', token ? '已设置' : '未设置')
-
-    console.log('[Lyria] 发送请求')
-    const res = await fetch('/api/lyria/generate', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token') || ''}`,
-      },
-      body: JSON.stringify({
-        song_name: internalValue.value.song_name || '',
-        model: internalValue.value.model || 'lyria-3-pro',
-        output_format: internalValue.value.output_format || 'MP3',
-        prompt: internalValue.value.prompt,
-      }),
+    const { data } = await lyriaApi.generate({
+      song_name: internalValue.value.song_name || '',
+      model: internalValue.value.model || 'lyria-3-pro',
+      output_format: internalValue.value.output_format || 'MP3',
+      prompt: internalValue.value.prompt,
     })
 
-    console.log('[Lyria] 响应状态:', res.status)
-    if (!res.ok) {
-      const data = await res.json()
-      console.error('[Lyria] 响应错误:', data)
-      throw new Error(data.detail || '生成失败')
-    }
-
-    const { job_id } = await res.json()
-    console.log('[Lyria] 任务ID:', job_id)
-    jobId.value = job_id
+    jobId.value = data.job_id
 
     // 轮询状态
-    const poll = setInterval(async () => {
-      try {
-        console.log('[Lyria] 轮询状态...')
-        const statusRes = await fetch(`/api/lyria/status/${job_id}`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token') || ''}`,
-          },
-        })
-        const data = await statusRes.json()
-        console.log('[Lyria] 状态:', data.status, '进度:', data.progress)
-        progress.value = data.progress || 0
+    for (let i = 0; i < 120; i++) {
+      await sleep(3000)
+      const { data: status } = await lyriaApi.getStatus(data.job_id)
+      progress.value = status.progress || 0
 
-        if (data.status === 'completed') {
-          clearInterval(poll)
-          isGenerating.value = false
-          audioUrl.value = data.result?.audio_url || ''
-          lyricsText.value = data.result?.text || ''
-          progress.value = 100
-          console.log('[Lyria] 完成:', audioUrl.value)
-        } else if (data.status === 'failed') {
-          clearInterval(poll)
-          isGenerating.value = false
-          error.value = data.error || '生成失败'
-          console.error('[Lyria] 失败:', error.value)
-        }
-      } catch (e: any) {
-        clearInterval(poll)
-        isGenerating.value = false
-        error.value = e.message
-        console.error('[Lyria] 轮询异常:', e)
+      if (status.status === 'completed') {
+        audioUrl.value = status.result?.audio_url || ''
+        lyricsText.value = status.result?.text || ''
+        progress.value = 100
+        break
+      } else if (status.status === 'failed') {
+        throw new Error(status.error || '生成失败')
       }
-    }, 3000)
+    }
   } catch (e: any) {
+    error.value = e.response?.data?.detail || e.message
+  } finally {
     isGenerating.value = false
-    error.value = e.message
-    console.error('[Lyria] 生成异常:', e)
   }
 }
 </script>

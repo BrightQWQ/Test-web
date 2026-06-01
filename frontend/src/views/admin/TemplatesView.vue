@@ -5,8 +5,8 @@
       <router-link to="/admin/templates/new" class="btn-primary text-sm inline-block">+ 新建模板</router-link>
     </div>
 
-    <div v-if="templates.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      <div v-for="t in templates" :key="t.id" class="card hover:shadow-md transition-shadow">
+    <div v-if="templateStore.templates.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div v-for="t in templateStore.templates" :key="t.id" class="card hover:shadow-md transition-shadow">
         <div class="flex items-start justify-between mb-3">
           <h3 class="font-medium text-text-primary">{{ t.name }}</h3>
           <span class="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary">v{{ t.version }}</span>
@@ -30,27 +30,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import type { TestTemplate } from '@/types'
-import { templateApi } from '@/api'
+import { onMounted } from 'vue'
+import { useTemplateStore } from '@/stores/template'
 import { formatDate } from '@/utils/format'
 
-const templates = ref<TestTemplate[]>([])
+const templateStore = useTemplateStore()
 
-onMounted(async () => {
-  await loadTemplates()
+onMounted(() => {
+  templateStore.load()
 })
-
-async function loadTemplates() {
-  const { data } = await templateApi.list()
-  templates.value = data
-}
 
 async function deleteTemplate(id: number) {
   if (!confirm('确认删除该模板？关联任务将不受影响。')) return
   try {
+    await templateStore.load() // refresh
+    const { templateApi } = await import('@/api')
     await templateApi.delete(id)
-    await loadTemplates()
+    await templateStore.load()
   } catch (e: any) {
     alert(e.response?.data?.detail || '删除失败')
   }

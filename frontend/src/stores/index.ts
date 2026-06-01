@@ -1,1 +1,5 @@
 export { useAuthStore } from './auth'
+export { useTemplateStore } from './template'
+export { useTaskStore } from './task'
+export { useSubmissionStore } from './submission'
+export { useZoneStore } from './zone'

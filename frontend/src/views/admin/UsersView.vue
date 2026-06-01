@@ -47,41 +47,37 @@
       </table>
     </div>
 
-    <!-- 新增用户弹窗 -->
-    <div v-if="showForm" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" @click.self="showForm = false">
-      <div class="card w-full max-w-md">
-        <h2 class="text-lg font-bold mb-4">新增人员</h2>
-        <form @submit.prevent="handleCreate" class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium mb-1">姓名</label>
-            <input v-model="form.name" type="text" required class="input" />
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">邮箱</label>
-            <input v-model="form.email" type="email" required class="input" />
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">密码</label>
-            <input v-model="form.password" type="password" required minlength="6" class="input" />
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">角色</label>
-            <select v-model="form.role" class="input">
-              <option value="tester">测试员</option>
-              <option value="viewer">观察员</option>
-              <option value="admin">管理员</option>
-            </select>
-          </div>
-          <p v-if="error" class="text-red-500 text-sm">{{ error }}</p>
-          <div class="flex gap-3 justify-end">
-            <button type="button" @click="showForm = false" class="px-4 py-2 text-sm text-text-secondary hover:text-text-primary">取消</button>
-            <button type="submit" :disabled="creating" class="btn-primary">
-              {{ creating ? '创建中...' : '创建' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <BaseModal v-if="showForm" title="新增人员" @close="showForm = false">
+      <form @submit.prevent="handleCreate" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">姓名</label>
+          <input v-model="form.name" type="text" required class="input" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">邮箱</label>
+          <input v-model="form.email" type="email" required class="input" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">密码</label>
+          <input v-model="form.password" type="password" required minlength="6" class="input" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">角色</label>
+          <select v-model="form.role" class="input">
+            <option value="tester">测试员</option>
+            <option value="viewer">观察员</option>
+            <option value="admin">管理员</option>
+          </select>
+        </div>
+        <p v-if="error" class="text-red-500 text-sm">{{ error }}</p>
+        <div class="flex gap-3 justify-end">
+          <button type="button" @click="showForm = false" class="px-4 py-2 text-sm text-text-secondary hover:text-text-primary">取消</button>
+          <button type="submit" :disabled="creating" class="btn-primary">
+            {{ creating ? '创建中...' : '创建' }}
+          </button>
+        </div>
+      </form>
+    </BaseModal>
   </div>
 </template>
 
@@ -89,7 +85,9 @@
 import { ref, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { userApi } from '@/api'
+import { formatDate } from '@/utils/format'
 import type { User } from '@/types'
+import BaseModal from '@/components/ui/BaseModal.vue'
 
 const auth = useAuthStore()
 const users = ref<User[]>([])
@@ -114,10 +112,6 @@ function roleClass(role: string) {
   if (role === 'admin') return 'bg-primary/10 text-primary'
   if (role === 'tester') return 'bg-accent/10 text-emerald-600'
   return 'bg-warm/10 text-orange-600'
-}
-
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleString('zh-CN')
 }
 
 async function loadUsers() {

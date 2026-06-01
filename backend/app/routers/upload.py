@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.dependencies.auth import get_current_user
 from app.schemas.schemas import UploadResponse
+from app.services.submission_service import get_media_type_dir
 
 router = APIRouter()
 
@@ -57,17 +58,18 @@ async def upload_file(
             detail=f"File too large. Max size: {settings.MAX_FILE_SIZE} bytes",
         )
 
-    # 按用户 ID 分文件夹保存
+    # 按媒体类型和用户 ID 分文件夹保存
     ext = get_file_ext(file.filename or "")
     unique_name = f"{uuid.uuid4().hex}{ext}"
-    user_dir = os.path.join(settings.UPLOAD_DIR, str(current_user.id))
+    media_type = get_media_type_dir(content_type)
+    user_dir = os.path.join(settings.UPLOAD_DIR, "uploads", media_type, str(current_user.id))
     os.makedirs(user_dir, exist_ok=True)
     file_path = os.path.join(user_dir, unique_name)
 
     await asyncio.to_thread(_write_file, file_path, content)
 
     return UploadResponse(
-        url=f"/uploads/{current_user.id}/{unique_name}",
+        url=f"/uploads/uploads/{media_type}/{current_user.id}/{unique_name}",
         filename=file.filename or unique_name,
         type=content_type,
     )

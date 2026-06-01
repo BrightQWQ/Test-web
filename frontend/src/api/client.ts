@@ -22,13 +22,23 @@ client.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config
 })
 
+let navigateToLogin: (() => void) | null = null
+
+export function setNavigateToLogin(fn: () => void) {
+  navigateToLogin = fn
+}
+
 /** 响应拦截器：遇到 401 时清除 token 并强制跳回登录页。 */
 client.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
-      window.location.href = '/login'
+      if (navigateToLogin) {
+        navigateToLogin()
+      } else {
+        window.location.replace('/login')
+      }
     }
     return Promise.reject(error)
   }

@@ -144,6 +144,8 @@ def apply_audio_filter(input_path: str, output_path: str, mode: str) -> bool:
             ffmpeg, "-y", "-i", input_path,
             "-f", "lavfi", "-i", "color=c=black:s=1280x720:r=30",
             "-shortest",
+            "-map", "1:v:0",      # 视频取黑屏输入
+            "-map", "0:a:0?",     # 音频取原视频（? = 可选，无音频时不报错）
             "-c:v", "libx264", "-preset", "fast", "-crf", "23",
             "-c:a", "copy",
             "-movflags", "+faststart",
@@ -173,6 +175,37 @@ def _url_to_path(url: str) -> Optional[str]:
     return None
 
 
+def compress_video_for_gemini(input_path: str, output_path: str) -> bool:
+    """用 FFmpeg 压缩视频，降低分辨率和帧率以减少 Gemini token。
+
+    目标：480p 分辨率，2fps，单声道音频。
+    """
+    ffmpeg = get_ffmpeg_path()
+    if not ffmpeg:
+        return False
+
+    cmd = [
+        ffmpeg,
+        "-y",
+        "-i", input_path,
+        "-vf", "scale=-2:480,fps=2",
+        "-c:v", "libx264",
+        "-preset", "fast",
+        "-crf", "28",
+        "-c:a", "aac",
+        "-b:a", "64k",
+        "-ac", "1",
+        "-movflags", "+faststart",
+        output_path,
+    ]
+
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        return result.returncode == 0 and os.path.exists(output_path)
+    except Exception:
+        return False
+
+
 def process_video_editor(value: dict, submission_id: int, zone_name: str = "") -> dict:
     """处理 video_editor 字段：裁剪片段、合并、音频处理。
 
@@ -199,7 +232,7 @@ def process_video_editor(value: dict, submission_id: int, zone_name: str = "") -
         segments = [{"start": 0, "end": 0}]
 
     zone_dir = _sanitize_dirname(zone_name) if zone_name else "default"
-    base_dir = os.path.join(settings.UPLOAD_DIR, zone_dir, str(submission_id))
+    base_dir = os.path.join(settings.UPLOAD_DIR, "results", "video", zone_dir, str(submission_id))
 
     # 优化：单一片段覆盖整个视频且无需音频处理时，直接跳过
     if len(segments) == 1 and audio_mode == "keep":
@@ -257,8 +290,19 @@ def process_video_editor(value: dict, submission_id: int, zone_name: str = "") -
         return value
 
     # 3. 音频处理
+    output_dir = os.path.join(base_dir, "edited")
+    os.makedirs(output_dir, exist_ok=True)
+
+    # 清理旧的 edited 文件
+    for f in os.listdir(output_dir):
+        if f.startswith("edited_") and f.endswith(".mp4"):
+            try:
+                os.remove(os.path.join(output_dir, f))
+            except OSError:
+                pass
+
     output_filename = f"edited_{uuid.uuid4().hex[:8]}.mp4"
-    output_path = os.path.join(base_dir, output_filename)
+    output_path = os.path.join(output_dir, output_filename)
     print(f"[video_editor] 音频处理 mode={audio_mode} -> {output_path}")
     if not apply_audio_filter(merged_path, output_path, audio_mode):
         # 清理
@@ -283,7 +327,7 @@ def process_video_editor(value: dict, submission_id: int, zone_name: str = "") -
     # 5. 更新 value（清空 segments 防止重复处理，标记已处理）
     result = dict(value)
     result["video"] = dict(video_info)
-    result["video"]["url"] = f"/uploads/{zone_dir}/{submission_id}/{output_filename}"
+    result["video"]["url"] = f"/uploads/results/video/{zone_dir}/{submission_id}/edited/{output_filename}"
     result["video"]["filename"] = output_filename
     result["video"]["type"] = "video/mp4"
     # 清空 segments 和 audio_mode，避免对已处理视频再次裁剪

@@ -110,7 +110,13 @@ npm install
 npm run dev
 ```
 
-前端开发服务器默认运行在 `http://localhost:5173`，已配置自动代理 `/api` 到 `http://localhost:8000`。
+前端开发服务器默认运行在 `http://localhost:5173`，已配置自动代理：
+
+| 路径 | 代理目标 | 说明 |
+|------|---------|------|
+| `/api/*` | `http://localhost:8000` | API 请求 |
+| `/uploads/*` | `http://localhost:8000` | 文件访问 |
+| `/socket.io/*` | `http://localhost:8000` | WebSocket 实时通知 |
 
 ### 3. 访问地址
 
@@ -224,25 +230,40 @@ http://43.98.169.201:8443   # 对外分享入口（无证书警告）
 
 ## 文件上传说明
 
-### 存储路径（按分区组织）
+### 存储路径（按用途 + 媒体类型 + 分区组织）
 
-| 部署方式 | 宿主机路径 | 容器内路径 | 访问 URL |
-|----------|-----------|-----------|---------|
-| Docker Compose | `/root/Sofi/UWU/backend/uploads/` | `/app/uploads/` | `http://<IP>/uploads/{zone}/{submission_id}/{filename}` |
+| 部署方式 | 宿主机路径 | 容器内路径 |
+|----------|-----------|-----------|
+| Docker Compose | `/root/Sofi/UWU/backend/uploads/` | `/app/uploads/` |
 
-提交后的文件按任务所属分区自动归类：
+文件按**用途**和**媒体类型**分层存储：
 
 ```
 backend/uploads/
-├── 默认分区/
-│   └── {submission_id}/
-│       └── xxx.mp4
-├── 歌曲评测/
-│   └── {submission_id}/
-│       └── yyy.wav
-└── default/           # 未分区的任务
-    └── {submission_id}/
+├── uploads/              # 用户上传的原始文件
+│   ├── video/{user_id}/
+│   ├── audio/{user_id}/
+│   ├── image/{user_id}/
+│   └── other/{user_id}/
+├── drafts/               # 草稿阶段的文件
+│   ├── video/{zone}/{submission_id}/
+│   ├── audio/{zone}/{submission_id}/
+│   ├── image/{zone}/{submission_id}/
+│   └── other/{zone}/{submission_id}/
+└── results/              # 正式提交结果
+    ├── video/{zone}/{submission_id}/
+    │   └── edited/       # 视频剪辑处理后的文件
+    ├── audio/{zone}/{submission_id}/
+    ├── image/{zone}/{submission_id}/
+    └── other/{zone}/{submission_id}/
 ```
+
+| 阶段 | 磁盘路径 | 访问 URL |
+|------|---------|---------|
+| 上传后 | `uploads/{media_type}/{user_id}/{filename}` | `/uploads/uploads/{media_type}/{user_id}/{filename}` |
+| 保存草稿 | `drafts/{media_type}/{zone}/{submission_id}/{filename}` | `/uploads/drafts/{media_type}/{zone}/{submission_id}/{filename}` |
+| 正式提交 | `results/{media_type}/{zone}/{submission_id}/{filename}` | `/uploads/results/{media_type}/{zone}/{submission_id}/{filename}` |
+| 视频剪辑后 | `results/video/{zone}/{submission_id}/edited/{filename}` | `/uploads/results/video/{zone}/{submission_id}/edited/{filename}` |
 
 ### 上传逻辑
 
@@ -250,14 +271,18 @@ backend/uploads/
 - **大小限制**：默认 100MB（`MAX_FILE_SIZE` 配置）
 - **文件类型**：音频（wav/mp3/flac/ogg/aac）、视频（mp4/mov/webm/avi）、图片（jpg/png/gif/webp/bmp）
 - **文件名**：`uuid.uuid4().hex + 原始扩展名`
-- **临时存储**：先存入 `uploads/{user_id}/`，提交后移动到分区目录
+- **存储流程**：
+  1. 上传：存入 `uploads/{media_type}/{user_id}/`
+  2. 保存草稿：移动到 `drafts/{media_type}/{zone}/{submission_id}/`
+  3. 正式提交：移动到 `results/{media_type}/{zone}/{submission_id}/`
+  4. 视频剪辑：处理后的视频输出到 `results/video/{zone}/{submission_id}/edited/`
 - **写入方式**：`asyncio.to_thread()` 在线程池中执行，避免阻塞事件循环
 - **前端进度**：Axios `onUploadProgress` 提供真实上传百分比
 
 ### 文件访问链路
 
 ```
-用户浏览器 → Caddy (:80) → /uploads/* → 后端 (:8000) → 读取 backend/uploads/{zone}/{submission_id}/
+用户浏览器 → Caddy (:80) → /uploads/* → 后端 (:8000) → 读取 backend/uploads/*
 ```
 
 ### 数据库记录
@@ -266,7 +291,7 @@ backend/uploads/
 
 | 字段 | 说明 |
 |------|------|
-| `url` | 访问路径，如 `/uploads/歌曲评测/123/xxx.mp4` |
+| `url` | 访问路径，如 `/uploads/results/video/default/123/xxx.mp4` |
 | `type` | MIME 类型 |
 | `filename` | 原始文件名 |
 | `submission_id` | 关联的提交记录 ID |

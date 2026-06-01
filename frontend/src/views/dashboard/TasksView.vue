@@ -8,15 +8,15 @@
         <span class="w-1.5 h-5 rounded-full bg-primary"></span>
         测试任务
       </h3>
-      <div v-if="tasks.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div v-for="task in tasks" :key="task.id" class="card hover:shadow-md transition-shadow">
+      <div v-if="taskStore.publishedTasks.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div v-for="task in taskStore.publishedTasks" :key="task.id" class="card hover:shadow-md transition-shadow">
           <div class="flex items-center justify-between mb-2">
             <div class="flex items-center gap-2">
               <span
                 class="text-xs px-2 py-0.5 rounded"
-                :class="submittedIds.has(task.id) ? 'bg-accent/10 text-accent' : 'bg-primary/10 text-primary'"
+                :class="submissionStore.submittedTaskIds.has(task.id) ? 'bg-accent/10 text-accent' : 'bg-primary/10 text-primary'"
               >
-                {{ submittedIds.has(task.id) ? '已完成' : '待完成' }}
+                {{ submissionStore.submittedTaskIds.has(task.id) ? '已完成' : '待完成' }}
               </span>
               <span
                 v-if="task.repeatable"
@@ -29,7 +29,7 @@
           <h3 class="font-medium mb-2">{{ task.title }}</h3>
           <p class="text-sm text-text-secondary mb-4 line-clamp-2">{{ task.description || '暂无描述' }}</p>
           <button
-            v-if="!submittedIds.has(task.id)"
+            v-if="!submissionStore.submittedTaskIds.has(task.id)"
             @click="startTest(task.id)"
             class="btn-primary w-full text-sm"
           >
@@ -70,29 +70,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import type { TestTask, Submission } from '@/types'
-import { taskApi, submissionApi } from '@/api'
+import { useTaskStore } from '@/stores/task'
+import { useSubmissionStore } from '@/stores/submission'
 
 const router = useRouter()
-const tasks = ref<TestTask[]>([])
-const submittedIds = ref<Set<number>>(new Set())
+const taskStore = useTaskStore()
+const submissionStore = useSubmissionStore()
 
-onMounted(async () => {
-  try {
-    const [{ data: taskList }, { data: subs }] = await Promise.all([
-      taskApi.list(),
-      submissionApi.list(),
-    ])
-    tasks.value = taskList.filter(t => t.status === 'published')
-    submittedIds.value = new Set(
-      subs.filter((s: Submission) => s.status === 'submitted').map((s: Submission) => s.task_id)
-    )
-  } catch (e: any) {
-    console.error(e)
-    alert('加载任务失败：' + (e.response?.data?.detail || e.message))
-  }
+onMounted(() => {
+  taskStore.load()
+  submissionStore.load()
 })
 
 function startTest(taskId: number) {

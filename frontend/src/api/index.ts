@@ -5,6 +5,8 @@ import type {
   TestTemplate,
   TestTask,
   Submission,
+  SubmissionCreatePayload,
+  SubmissionUpdatePayload,
   Zone,
   LoginPayload,
   RegisterPayload,
@@ -13,6 +15,8 @@ import type {
   AIGenerationRequest,
   AIGenerationResponse,
   AIGenerationStatus,
+  LyriaGeneratePayload,
+  LyriaStatusResponse,
 } from '@/types'
 
 export const authApi = {
@@ -49,12 +53,12 @@ export const taskApi = {
 
 export const submissionApi = {
   list: (taskId?: number) =>
-    client.get<Submission[]>('/submissions', { params: taskId ? { task_id: taskId } : {} }),
+    client.get<Submission[]>('/submissions', { params: taskId !== undefined ? { task_id: taskId } : {} }),
   getMine: (taskId: number) =>
     client.get<Submission>(`/submissions/task/${taskId}/mine`),
-  create: (data: Partial<Submission>) =>
+  create: (data: SubmissionCreatePayload) =>
     client.post<Submission>('/submissions', data),
-  update: (id: number, data: Partial<Submission>) =>
+  update: (id: number, data: SubmissionUpdatePayload) =>
     client.put<Submission>(`/submissions/${id}`, data),
   delete: (id: number) =>
     client.delete(`/submissions/${id}`),
@@ -67,7 +71,6 @@ export const uploadApi = {
     const formData = new FormData()
     formData.append('file', file)
     return client.post<UploadResponse>('/upload', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
       onUploadProgress: (progressEvent) => {
         if (onProgress && progressEvent.total) {
           const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total)
@@ -101,4 +104,11 @@ export const geminiApi = {
     client.post<AIGenerationResponse>('/gemini/generate', data),
   getStatus: (jobId: string) =>
     client.get<AIGenerationStatus>(`/gemini/status/${jobId}`),
+}
+
+export const lyriaApi = {
+  generate: (data: LyriaGeneratePayload) =>
+    client.post<{ job_id: string }>('/lyria/generate', data),
+  getStatus: (jobId: string) =>
+    client.get<LyriaStatusResponse>(`/lyria/status/${jobId}`),
 }

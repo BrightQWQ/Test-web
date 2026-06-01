@@ -52,6 +52,16 @@ export interface SubmissionFile {
   created_at: string
 }
 
+export interface SubmissionFieldValue {
+  id: number
+  submission_id: number
+  field_key: string
+  field_label: string | null
+  field_type: string
+  field_value: string | null
+  created_at: string
+}
+
 export interface Submission {
   id: number
   task_id: number
@@ -62,6 +72,7 @@ export interface Submission {
   updated_at: string | null
   user?: User
   files: SubmissionFile[]
+  field_values: SubmissionFieldValue[]
 }
 
 export interface UploadResponse {
@@ -100,6 +111,17 @@ export interface ApiError {
   detail: string
 }
 
+export interface SubmissionCreatePayload {
+  task_id: number
+  data: Record<string, any>
+  status?: 'draft' | 'submitted'
+}
+
+export interface SubmissionUpdatePayload {
+  data?: Record<string, any>
+  status?: 'draft' | 'submitted'
+}
+
 // ============= AI Generation =============
 export interface AIAttachment {
   url: string
@@ -128,5 +150,20 @@ export interface AIGenerationStatus {
   status: 'pending' | 'processing' | 'completed' | 'failed'
   progress: number
   result?: AIGenerationResult
+  error?: string
+}
+
+export interface LyriaGeneratePayload {
+  song_name: string
+  model: string
+  output_format: string
+  prompt: string
+}
+
+export interface LyriaStatusResponse {
+  job_id: string
+  status: string
+  progress: number
+  result?: { audio_url: string; text?: string }
   error?: string
 }

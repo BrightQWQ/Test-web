@@ -279,7 +279,10 @@ watch(() => props.modelValue, (val) => {
     segments.value = incoming
     activeSegmentIndex.value = 0
   }
-  audioMode.value = val?.audio_mode || 'keep'
+  const newAudioMode = val?.audio_mode || 'keep'
+  if (audioMode.value !== newAudioMode) {
+    audioMode.value = newAudioMode
+  }
 }, { immediate: true })
 
 function save() {
@@ -288,13 +291,20 @@ function save() {
     segments: segments.value.map(s => ({ start: s.start, end: s.end })),
     audio_mode: audioMode.value,
   }
+
+  const cur = props.modelValue
+  if (
+    cur?.audio_mode === payload.audio_mode &&
+    JSON.stringify(cur?.segments) === JSON.stringify(payload.segments) &&
+    JSON.stringify(cur?.video) === JSON.stringify(payload.video)
+  ) {
+    return
+  }
+
   console.log('[VideoEditorField] save:', payload)
   emit('update:modelValue', payload)
 }
 
-watch([segments, audioMode], () => {
-  save()
-}, { deep: true })
 
 function onLoadedMetadata() {
   if (videoEl.value) {
@@ -347,6 +357,7 @@ function addSegmentAtCurrent() {
     segments.value.push({ start: time, end })
     activeSegmentIndex.value = segments.value.length - 1
     console.log('[VideoEditorField] segments after push:', segments.value)
+    save()
   }
 }
 
@@ -355,6 +366,7 @@ function removeActiveSegment() {
   segments.value.splice(activeSegmentIndex.value, 1)
   activeSegmentIndex.value = Math.min(activeSegmentIndex.value, segments.value.length - 1)
   console.log('[VideoEditorField] removeActiveSegment, remaining:', segments.value)
+  save()
 }
 
 function markStart() {
@@ -362,12 +374,14 @@ function markStart() {
   const t = Math.max(0, Math.min(currentTime.value, activeSegment.value.end - 0.5))
   activeSegment.value.start = t
   videoEl.value.currentTime = t
+  save()
 }
 
 function markEnd() {
   if (!activeSegment.value || !videoEl.value || props.disabled) return
   const t = Math.max(activeSegment.value.start + 0.5, Math.min(currentTime.value, duration.value))
   activeSegment.value.end = t
+  save()
 }
 
 function parseSegmentStart(input: string) {
@@ -375,12 +389,14 @@ function parseSegmentStart(input: string) {
   const t = Math.max(0, Math.min(parseTimeInput(input), activeSegment.value.end - 0.5))
   activeSegment.value.start = t
   if (videoEl.value) videoEl.value.currentTime = t
+  save()
 }
 
 function parseSegmentEnd(input: string) {
   if (!activeSegment.value) return
   const t = Math.max(activeSegment.value.start + 0.5, Math.min(parseTimeInput(input), duration.value))
   activeSegment.value.end = t
+  save()
 }
 
 // ===== 时间轴交互 =====
@@ -424,6 +440,7 @@ function stopResize() {
   resizeType = null
   document.removeEventListener('mousemove', onResize)
   document.removeEventListener('mouseup', stopResize)
+  save()
 }
 
 // ===== 红线拖拽跳转 =====
