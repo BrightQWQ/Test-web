@@ -48,6 +48,12 @@ class Settings(BaseSettings):
         """将 CORS_ORIGINS 字符串解析为列表。"""
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",")]
 
+    def model_post_init(self, __context):
+        # .env 中可能配置相对路径（如 UPLOAD_DIR=uploads），确保转为绝对路径
+        path = Path(self.UPLOAD_DIR)
+        if not path.is_absolute():
+            self.UPLOAD_DIR = str((_BACKEND_ROOT / path).resolve())
+
     class Config:
         env_file = ".env"
         extra = "ignore"  # 忽略未定义的环境变量，避免报错
