@@ -26,7 +26,7 @@ class Settings(BaseSettings):
 
     # 文件上传配置（固定为 backend/uploads，不受启动工作目录影响）
     UPLOAD_DIR: str = str(_BACKEND_ROOT / "uploads")
-    MAX_FILE_SIZE: int = 104857600  # 100MB
+    MAX_FILE_SIZE: int = 314572800  # 300MB
 
     # Qwen (Dashscope) AI 配置
     QWEN_API_KEY: str = ""

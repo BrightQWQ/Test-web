@@ -16,7 +16,7 @@ services:
       - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-production}
       - CORS_ORIGINS=${CORS_ORIGINS:-https://your-domain.com}
       - UPLOAD_DIR=uploads
-      - MAX_FILE_SIZE=${MAX_FILE_SIZE:-104857600}
+      - MAX_FILE_SIZE=${MAX_FILE_SIZE:-314572800}
       # AI 服务配置
       - QWEN_API_KEY=${QWEN_API_KEY}
       - QWEN_MODEL=${QWEN_MODEL:-qwen-vl-plus}

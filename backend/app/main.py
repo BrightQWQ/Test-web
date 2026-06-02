@@ -1,4 +1,5 @@
 import socketio
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -8,6 +9,7 @@ from app.core.config import settings
 from app.core.database import engine, Base
 from app.core.socket import sio
 from app.routers import auth, templates, tasks, submissions, upload, ai, stats, users, lyria, zones, gemini
+from app.services.ai_queue import start_all_workers, stop_all_workers
 from app.utils.seed import seed_users
 
 
@@ -17,10 +19,36 @@ async def init_db():
         await conn.run_sync(Base.metadata.create_all)
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """FastAPI lifespan：管理应用生命周期事件。
+
+    startup: 创建数据库表、插入种子数据、启动 AI Worker。
+    shutdown: 优雅停止 AI Worker。
+    """
+    # ── Startup ───────────────────────────────────────────────
+    await init_db()
+    from app.core.database import AsyncSessionLocal
+    async with AsyncSessionLocal() as db:
+        await seed_users(db)
+
+    # 启动所有 AI 生成 Worker（Gemini, Qwen, Lyria）
+    await start_all_workers()
+    print("[lifespan] AI workers started")
+
+    yield  # 应用运行期间
+
+    # ── Shutdown ──────────────────────────────────────────────
+    print("[lifespan] Shutting down AI workers...")
+    await stop_all_workers(timeout=30.0)
+    print("[lifespan] AI workers stopped")
+
+
 # FastAPI 应用实例
 app = FastAPI(
     title="Shawfee API",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # CORS 跨域中间件（允许前端 dev server 访问）
@@ -48,15 +76,6 @@ app.include_router(users.router, prefix="/api/users", tags=["users"])
 app.include_router(lyria.router, prefix="/api/lyria", tags=["lyria"])
 app.include_router(zones.router, prefix="/api/zones", tags=["zones"])
 app.include_router(gemini.router, prefix="/api/gemini", tags=["gemini"])
-
-
-@app.on_event("startup")
-async def on_startup():
-    """应用启动时执行：创建数据库表 + 插入默认用户种子数据。"""
-    await init_db()
-    from app.core.database import AsyncSessionLocal
-    async with AsyncSessionLocal() as db:
-        await seed_users(db)
 
 
 # Socket.io 连接事件

@@ -1,11 +1,12 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from typing import Any, Dict
 
+from app.core.config import settings
 from app.dependencies.auth import get_current_user
+from app.services.ai_queue import submit_job
 from app.services.ai_service import (
     ensure_configured,
     create_job,
-    process_ai_generation,
     get_job,
     call_qwen,
 )
@@ -16,13 +17,11 @@ router = APIRouter()
 @router.post("/generate")
 async def generate_ai_content(
     payload: Dict[str, Any],
-    background_tasks: BackgroundTasks,
     current_user=Depends(get_current_user),
 ):
     """启动 Qwen AI 生成任务。
 
-    接收 prompt 和可选的附件列表，创建异步任务后返回 job_id。
-    前端需通过 /status/{job_id} 轮询获取结果。
+    任务进入排队系统，按 FIFO 顺序执行。
     """
     ensure_configured("qwen")
 
@@ -43,10 +42,9 @@ async def generate_ai_content(
         attachments=attachments,
     )
 
-    background_tasks.add_task(
-        process_ai_generation,
-        job_id,
+    submit_job(
         "qwen",
+        job_id,
         call_qwen,
         prompt,
         attachments,
@@ -56,7 +54,7 @@ async def generate_ai_content(
     return {
         "status": "pending",
         "job_id": job_id,
-        "message": "Generation job started",
+        "message": "Generation job queued",
     }
 
 
@@ -73,11 +71,19 @@ async def get_generation_status(
             detail="Job not found",
         )
 
+    raw_result = job.get("result")
+    result = None
+    if raw_result:
+        result = {
+            "content": raw_result,
+            "model": settings.QWEN_MODEL,
+        }
+
     return {
         "job_id": job["job_id"],
         "status": job["status"],
         "progress": job["progress"],
-        "result": job.get("result"),
+        "result": result,
         "error": job.get("error"),
     }
 

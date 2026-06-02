@@ -1,3 +1,5 @@
+import { isFileValue, isVideoEditorValue, fullUrl } from './valueHelpers'
+
 export function formatDate(date: string | Date): string {
   const d = typeof date === 'string' ? new Date(date) : date
   return d.toLocaleString('zh-CN', {
@@ -23,7 +25,15 @@ function formatCell(v: any): string {
   if (typeof v === 'string') return v
   if (typeof v === 'number') return String(v)
   if (Array.isArray(v)) return v.map(formatCell).join(', ')
-  if (typeof v === 'object') return JSON.stringify(v)
+  if (typeof v === 'object') {
+    if (isFileValue(v) && v.type?.startsWith('video/')) {
+      return fullUrl(v.url)
+    }
+    if (isVideoEditorValue(v) && v.video?.type?.startsWith('video/')) {
+      return fullUrl(v.video.url)
+    }
+    return JSON.stringify(v)
+  }
   return String(v)
 }
 

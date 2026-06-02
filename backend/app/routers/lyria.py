@@ -1,14 +1,14 @@
 import os
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from typing import Any, Dict
 
 from app.core.config import settings
 from app.dependencies.auth import get_current_user
 from app.lyria3 import generate_music
+from app.services.ai_queue import submit_job
 from app.services.ai_service import (
     ensure_configured,
     create_job,
-    process_ai_generation,
     get_job,
 )
 
@@ -44,13 +44,11 @@ def call_lyria(
 @router.post("/generate")
 async def generate_lyria_music(
     payload: Dict[str, Any],
-    background_tasks: BackgroundTasks,
     current_user=Depends(get_current_user),
 ):
     """启动 Lyria 音乐生成任务。
 
-    接收歌名、模型、输出格式和提示词，创建异步任务后返回 job_id。
-    前端需通过 /status/{job_id} 轮询获取结果。
+    任务进入排队系统，按 FIFO 顺序执行。
     """
     ensure_configured("lyria")
 
@@ -78,10 +76,9 @@ async def generate_lyria_music(
         prompt=prompt,
     )
 
-    background_tasks.add_task(
-        process_ai_generation,
-        job_id,
+    submit_job(
         "lyria",
+        job_id,
         call_lyria,
         full_prompt,
         song_name,
@@ -92,7 +89,7 @@ async def generate_lyria_music(
     return {
         "status": "pending",
         "job_id": job_id,
-        "message": "Lyria generation job started",
+        "message": "Lyria generation job queued",
     }
 
 

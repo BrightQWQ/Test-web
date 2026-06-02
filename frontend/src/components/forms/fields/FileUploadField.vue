@@ -23,7 +23,7 @@
       <button type="button" @click="fileInput?.click()" class="btn-primary text-sm" :disabled="disabled || uploading">
         {{ uploading ? `上传中 ${progress}%` : '选择文件' }}
       </button>
-      <p class="text-xs text-text-secondary mt-2">支持 {{ acceptTypes }}，最大 100MB</p>
+      <p class="text-xs text-text-secondary mt-2">支持 {{ acceptTypes }}，最大 300MB</p>
     </div>
 
     <div v-else class="card p-4">
