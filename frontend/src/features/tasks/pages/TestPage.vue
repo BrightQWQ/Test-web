@@ -19,7 +19,10 @@
       </div>
     </div>
 
-    <div class="card space-y-4">
+    <div v-if="pageLoading" class="card space-y-4">
+      <SkeletonCard v-for="n in 3" :key="n" />
+    </div>
+    <div v-else class="card space-y-4">
       <!-- 预置媒体 -->
       <div v-if="presetMedia">
         <div class="text-sm font-medium mb-2">🎯 参考媒体</div>
@@ -38,6 +41,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import DynamicForm, { type FormFieldConfig } from '@/features/forms/components/DynamicForm.vue'
 import LoadingButton from '@/shared/ui/LoadingButton.vue'
+import SkeletonCard from '@/shared/ui/SkeletonCard.vue'
 import { taskApi, submissionApi } from '@/api'
 import type { TestTask, Submission } from '@/types'
 
@@ -49,6 +53,7 @@ const fields = ref<FormFieldConfig[]>([])
 const formData = ref<Record<string, any>>({})
 const submission = ref<Submission | null>(null)
 const saving = ref(false)
+const pageLoading = ref(true)
 const autoSaveStatus = ref('')
 const saveSuccess = ref(false)
 let saveSuccessTimer: ReturnType<typeof setTimeout> | null = null
@@ -71,16 +76,20 @@ const canSubmit = computed(() => {
 })
 
 onMounted(async () => {
-  const { data } = await taskApi.get(taskId.value)
-  task.value = data
-  fields.value = (data.template?.schema as FormFieldConfig[]) || []
-
   try {
-    const { data: sub } = await submissionApi.getMine(taskId.value)
-    submission.value = sub
-    formData.value = { ...sub.data }
-  } catch {
-    // 没有草稿，从空开始
+    const { data } = await taskApi.get(taskId.value)
+    task.value = data
+    fields.value = (data.template?.schema as FormFieldConfig[]) || []
+
+    try {
+      const { data: sub } = await submissionApi.getMine(taskId.value)
+      submission.value = sub
+      formData.value = { ...sub.data }
+    } catch {
+      // 没有草稿，从空开始
+    }
+  } finally {
+    pageLoading.value = false
   }
 })
 

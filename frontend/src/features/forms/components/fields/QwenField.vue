@@ -52,7 +52,7 @@
           <span class="text-sm">🤖</span>
         </div>
         <div class="max-w-[80%] bg-slate-100 text-text-primary text-sm rounded-2xl rounded-tl-sm px-4 py-2.5 leading-relaxed whitespace-pre-wrap">
-          {{ resultContent }}
+          {{ displayResponse }}<span v-if="generating || displayResponse.length < resultContent.length" class="inline-block w-1.5 h-4 bg-text-secondary ml-0.5 align-middle animate-pulse"></span>
         </div>
       </div>
 
@@ -132,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { aiApi } from '@/api'
 import { useAIChat } from '@/features/ai/composables/useAIChat'
 
@@ -174,8 +174,14 @@ const { inputText, generating, errorMsg, fileInput, manualAttachments, chatArea 
 // Qwen 特有状态
 const prompt = ref(props.modelValue?.prompt || '')
 const resultContent = ref(props.modelValue?.response || '')
+const displayResponse = ref(props.modelValue?.response || '')
 const modelName = ref(props.modelValue?.model || '')
 const selectedRefs = ref<Set<string>>(new Set())
+
+onMounted(() => {
+  // 已有内容直接显示，不重新打字
+  displayResponse.value = resultContent.value
+})
 
 // 从同表单其他字段中提取可引用的文件
 const referencableFiles = computed((): ReferencableFile[] => {
@@ -260,6 +266,16 @@ async function callQwen() {
         response: result.content,
         model: result.model,
       })
+      // 打字机效果
+      displayResponse.value = ''
+      let i = 0
+      const text = result.content
+      const timer = setInterval(() => {
+        displayResponse.value += text[i]
+        i++
+        chat.scrollToBottom()
+        if (i >= text.length) clearInterval(timer)
+      }, 18)
     } else if (result.error) {
       errorMsg.value = result.error
     }

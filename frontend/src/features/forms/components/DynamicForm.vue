@@ -1,7 +1,7 @@
 <template>
-  <div class="space-y-6">
+  <div ref="containerRef" class="space-y-6">
     <!-- 遍历字段配置，根据 type 动态渲染对应组件 -->
-    <div v-for="field in fields" :key="field.id" class="space-y-1">
+    <div v-for="field in fields" :key="field.id" class="form-field space-y-1">
       <component
         :is="getComponent(field.type)"
         v-model="formData[field.key]"
@@ -15,6 +15,7 @@
         :file-type="field.type === 'audio' ? 'audio' : field.type === 'video' ? 'video' : undefined"
         :preset-file="field.type === 'preset_media' ? field.presetFile : undefined"
         :prompt-text="field.promptText"
+        :linked-prompt-key="field.linkedPromptKey"
         :disabled="disabled"
         :form-data="formData"
         :fields="fields"
@@ -26,7 +27,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch, nextTick, onUnmounted } from 'vue'
+import { gsap } from 'gsap'
 import TextField from './fields/TextField.vue'
 import TextareaField from './fields/TextareaField.vue'
 import RatingField from './fields/RatingField.vue'
@@ -56,6 +58,7 @@ export interface FormFieldConfig {
   max?: number
   presetFile?: { url: string; type: string; filename: string }
   promptText?: string
+  linkedPromptKey?: string
 }
 
 const props = defineProps<{
@@ -67,6 +70,28 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:modelValue': [value: Record<string, any>]
 }>()
+
+const containerRef = ref<HTMLElement | null>(null)
+let animCtx: gsap.Context | null = null
+
+watch(() => props.fields.length, async (len) => {
+  if (len === 0) return
+  await nextTick()
+  animCtx?.revert()
+  animCtx = gsap.context(() => {
+    gsap.from('.form-field', {
+      opacity: 0,
+      y: 20,
+      stagger: 0.08,
+      duration: 0.4,
+      ease: 'power2.out',
+    })
+  }, containerRef.value)
+})
+
+onUnmounted(() => {
+  animCtx?.revert()
+})
 
 /** 双向绑定的表单数据对象 */
 const formData = computed({

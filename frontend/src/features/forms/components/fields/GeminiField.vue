@@ -69,7 +69,7 @@
             <span class="text-sm">✨</span>
           </div>
           <div class="max-w-[80%] bg-slate-100 text-text-primary text-sm rounded-2xl rounded-tl-sm px-4 py-2.5 leading-relaxed whitespace-pre-wrap">
-            {{ msg.response }}
+            {{ displayMessages[idx]?.response || msg.response }}<span v-if="idx === messages.length - 1 && (generating || (displayMessages[idx] && displayMessages[idx].response.length < msg.response.length))" class="inline-block w-1.5 h-4 bg-text-secondary ml-0.5 align-middle animate-pulse"></span>
           </div>
         </div>
       </div>
@@ -150,9 +150,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { geminiApi } from '@/api'
 import { useAIChat } from '@/features/ai/composables/useAIChat'
+
+interface FormFieldConfig {
+  id: string
+  type: string
+  key: string
+  label: string
+  promptText?: string
+}
 
 interface ChatMessage {
   prompt: string
@@ -177,6 +185,7 @@ const props = defineProps<{
   formData?: Record<string, any>
   fields?: FormFieldConfig[]
   fieldKey?: string
+  linkedPromptKey?: string
 }>()
 
 const emit = defineEmits<{
@@ -191,6 +200,22 @@ const { inputText, generating, errorMsg, fileInput, manualAttachments } = chat
 const messages = computed({
   get: () => props.modelValue || [],
   set: (val) => emit('update:modelValue', val),
+})
+
+// 打字机显示内容（每条消息独立）
+const displayMessages = ref<Array<{ prompt: string; response: string; model: string }>>([])
+
+onMounted(() => {
+  // 已有消息直接显示完整内容
+  displayMessages.value = messages.value.map((m) => ({ ...m }))
+
+  // 自动应用模板预设的 prompt 关联（仅当用户未做过选择时）
+  if (props.linkedPromptKey && props.fieldKey && props.formData) {
+    const savedKey = props.formData[props.fieldKey + '_prompt']
+    if (savedKey === undefined) {
+      props.formData[props.fieldKey + '_prompt'] = props.linkedPromptKey
+    }
+  }
 })
 
 /** 同表单中所有 prompt 类型字段 */
@@ -287,14 +312,24 @@ async function callGemini() {
     const result = await chat.pollStatus(genRes.job_id)
 
     if (result.content) {
-      messages.value = [
-        ...messages.value,
-        {
-          prompt: currentPrompt,
-          response: result.content,
-          model: result.model || '',
-        },
-      ]
+      const newMsg = {
+        prompt: currentPrompt,
+        response: result.content,
+        model: result.model || '',
+      }
+      messages.value = [...messages.value, newMsg]
+
+      // 打字机效果（仅最新一条）
+      const displayMsg = { prompt: currentPrompt, response: '', model: result.model || '' }
+      displayMessages.value.push(displayMsg)
+      let i = 0
+      const text = result.content
+      const timer = setInterval(() => {
+        displayMsg.response += text[i]
+        i++
+        chat.scrollToBottom()
+        if (i >= text.length) clearInterval(timer)
+      }, 18)
     } else if (result.error) {
       errorMsg.value = result.error
     }

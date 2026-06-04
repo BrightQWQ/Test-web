@@ -164,6 +164,16 @@
           />
         </div>
 
+        <!-- Gemini 关联 Prompt 配置 -->
+        <div v-if="selectedField.type === 'gemini'">
+          <label class="block text-xs font-medium text-text-secondary mb-1">关联 Prompt</label>
+          <select v-model="selectedField.linkedPromptKey" class="input text-sm">
+            <option value="">不关联</option>
+            <option v-for="p in promptFields" :key="p.key" :value="p.key">{{ p.label }}</option>
+          </select>
+          <p class="text-xs text-text-secondary mt-1">测试端将默认关联此 Prompt</p>
+        </div>
+
         <!-- 预置媒体属性面板 -->
         <div v-if="selectedField.type === 'preset_media'">
           <label class="block text-xs font-medium text-text-secondary mb-1">预置媒体文件</label>
@@ -253,6 +263,10 @@ const showPlaceholder = computed(() => {
   const t = selectedField.value?.type
   return t === 'text' || t === 'textarea' || t === 'select'
 })
+
+const promptFields = computed(() =>
+  fields.value.filter((f) => f.type === 'prompt')
+)
 
 const fieldLibrary = [
   { type: 'text', label: '单行文本', icon: '📝' },
