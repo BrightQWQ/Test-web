@@ -9,9 +9,9 @@
       </div>
       <div class="flex items-center gap-3">
         <input v-model="templateName" class="input w-56" placeholder="模板名称" />
-        <button @click="handleSave" :disabled="saving" class="btn-primary">
-          {{ saving ? '保存中...' : '保存' }}
-        </button>
+        <LoadingButton @click="handleSave" :loading="saving" class="btn-primary">
+          保存
+        </LoadingButton>
       </div>
     </div>
 
@@ -23,6 +23,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FormDesigner from '@/features/forms/components/FormDesigner.vue'
+import LoadingButton from '@/shared/ui/LoadingButton.vue'
 import { templateApi } from '@/api'
 import type { FormFieldConfig } from '@/features/forms/components/DynamicForm.vue'
 

@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div ref="containerRef">
     <div class="flex items-center justify-between mb-6">
       <h2 class="text-xl font-bold">测试结果</h2>
       <div class="flex items-center gap-3">
@@ -84,8 +84,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch, nextTick, onUnmounted } from 'vue'
 import type { Submission } from '@/types'
+import { gsap } from 'gsap'
 import { useAuthStore } from '@/features/auth/store'
 import { useSubmissionStore } from '@/features/submissions/store'
 import { useZoneStore } from '@/features/zones/store'
@@ -98,6 +99,27 @@ const authStore = useAuthStore()
 const submissionStore = useSubmissionStore()
 const zoneStore = useZoneStore()
 const taskStore = useTaskStore()
+const containerRef = ref<HTMLElement | null>(null)
+let animCtx: gsap.Context | null = null
+
+watch(() => submissionStore.submissions.length, async (len) => {
+  if (len === 0) return
+  await nextTick()
+  animCtx?.revert()
+  animCtx = gsap.context(() => {
+    gsap.from('.card', {
+      opacity: 0,
+      y: 12,
+      stagger: 0.04,
+      duration: 0.35,
+      ease: 'power2.out',
+    })
+  }, containerRef.value)
+})
+
+onUnmounted(() => {
+  animCtx?.revert()
+})
 
 const selected = ref<Submission | null>(null)
 const selectedZoneId = ref<number | ''>('')

@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div ref="containerRef">
     <div class="flex items-center justify-between mb-6">
       <h2 class="text-xl font-bold">模板管理</h2>
       <router-link to="/admin/templates/new" class="btn-primary text-sm inline-block">+ 新建模板</router-link>
@@ -30,11 +30,33 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { ref, onMounted, watch, nextTick, onUnmounted } from 'vue'
+import { gsap } from 'gsap'
 import { useTemplateStore } from '@/features/templates/store'
 import { formatDate } from '@/shared/utils/format'
 
 const templateStore = useTemplateStore()
+const containerRef = ref<HTMLElement | null>(null)
+let animCtx: gsap.Context | null = null
+
+watch(() => templateStore.templates.length, async (len) => {
+  if (len === 0) return
+  await nextTick()
+  animCtx?.revert()
+  animCtx = gsap.context(() => {
+    gsap.from('.card', {
+      opacity: 0,
+      y: 16,
+      stagger: 0.06,
+      duration: 0.4,
+      ease: 'power2.out',
+    })
+  }, containerRef.value)
+})
+
+onUnmounted(() => {
+  animCtx?.revert()
+})
 
 onMounted(() => {
   templateStore.load()

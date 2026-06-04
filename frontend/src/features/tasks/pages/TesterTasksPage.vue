@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div ref="containerRef">
     <h2 class="text-xl font-bold mb-6">任务大厅</h2>
 
     <!-- 按分区展示测试任务 -->
@@ -11,7 +11,7 @@
           <span class="text-xs font-normal text-text-secondary">({{ group.tasks.length }})</span>
         </h3>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div v-for="task in group.tasks" :key="task.id" class="card hover:shadow-md transition-shadow">
+          <div v-for="task in group.tasks" :key="task.id" class="task-card card hover:shadow-md transition-shadow">
             <div class="flex items-center justify-between mb-2">
               <div class="flex items-center gap-2">
                 <span
@@ -73,8 +73,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, ref, onMounted, watch, nextTick, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { gsap } from 'gsap'
 import { useTaskStore } from '@/features/tasks/store'
 import { useSubmissionStore } from '@/features/submissions/store'
 import type { TestTask, Zone } from '@/types'
@@ -82,6 +83,27 @@ import type { TestTask, Zone } from '@/types'
 const router = useRouter()
 const taskStore = useTaskStore()
 const submissionStore = useSubmissionStore()
+const containerRef = ref<HTMLElement | null>(null)
+let animCtx: gsap.Context | null = null
+
+watch(() => taskStore.publishedTasks.length, async (len) => {
+  if (len === 0) return
+  await nextTick()
+  animCtx?.revert()
+  animCtx = gsap.context(() => {
+    gsap.from('.task-card', {
+      opacity: 0,
+      y: 16,
+      stagger: 0.06,
+      duration: 0.4,
+      ease: 'power2.out',
+    })
+  }, containerRef.value)
+})
+
+onUnmounted(() => {
+  animCtx?.revert()
+})
 
 const ZONE_COLORS = ['bg-primary', 'bg-warm', 'bg-accent']
 

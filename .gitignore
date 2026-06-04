@@ -40,3 +40,4 @@ backend/uploads/
 *.log
 .vite/
 backend/test_output/
+.agents/

@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div ref="containerRef">
     <div class="flex items-center justify-between mb-6">
       <h2 class="text-xl font-bold">任务提交结果</h2>
       <button @click="exportCSV" class="btn-warm text-sm">导出 CSV</button>
@@ -21,8 +21,9 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { ref, onMounted, watch, nextTick, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { gsap } from 'gsap'
 import { useAuthStore } from '@/features/auth/store'
 import { useSubmissionStore } from '@/features/submissions/store'
 import { formatDate, exportToCSV } from '@/shared/utils/format'
@@ -30,6 +31,27 @@ import { formatDate, exportToCSV } from '@/shared/utils/format'
 const route = useRoute()
 const authStore = useAuthStore()
 const submissionStore = useSubmissionStore()
+const containerRef = ref<HTMLElement | null>(null)
+let animCtx: gsap.Context | null = null
+
+watch(() => submissionStore.submissions.length, async (len) => {
+  if (len === 0) return
+  await nextTick()
+  animCtx?.revert()
+  animCtx = gsap.context(() => {
+    gsap.from('.card', {
+      opacity: 0,
+      y: 14,
+      stagger: 0.05,
+      duration: 0.35,
+      ease: 'power2.out',
+    })
+  }, containerRef.value)
+})
+
+onUnmounted(() => {
+  animCtx?.revert()
+})
 
 onMounted(() => {
   const taskId = Number(route.params.id)

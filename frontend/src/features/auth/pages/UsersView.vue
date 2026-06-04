@@ -72,9 +72,9 @@
         <p v-if="error" class="text-red-500 text-sm">{{ error }}</p>
         <div class="flex gap-3 justify-end">
           <button type="button" @click="showForm = false" class="px-4 py-2 text-sm text-text-secondary hover:text-text-primary">取消</button>
-          <button type="submit" :disabled="creating" class="btn-primary">
-            {{ creating ? '创建中...' : '创建' }}
-          </button>
+          <LoadingButton type="submit" :loading="creating" class="btn-primary">
+            创建
+          </LoadingButton>
         </div>
       </form>
     </BaseModal>
@@ -88,6 +88,7 @@ import { userApi } from '@/api'
 import { formatDate } from '@/shared/utils/format'
 import type { User } from '@/types'
 import BaseModal from '@/shared/ui/BaseModal.vue'
+import LoadingButton from '@/shared/ui/LoadingButton.vue'
 
 const auth = useAuthStore()
 const users = ref<User[]>([])

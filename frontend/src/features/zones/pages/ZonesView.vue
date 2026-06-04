@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div ref="containerRef">
     <div class="flex items-center justify-between mb-6">
       <h2 class="text-xl font-bold">分区管理</h2>
       <button @click="openCreate" class="btn-primary text-sm">+ 新建分区</button>
@@ -43,21 +43,44 @@
       </div>
       <template #footer>
         <button @click="closeModal" class="px-4 py-2 text-sm text-text-secondary hover:bg-slate-50 rounded-lg">取消</button>
-        <button @click="saveZone" :disabled="saving" class="btn-primary text-sm">
-          {{ saving ? '保存中...' : '保存' }}
-        </button>
+        <LoadingButton @click="saveZone" :loading="saving" class="btn-primary text-sm">
+          保存
+        </LoadingButton>
       </template>
     </BaseModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch, nextTick, onUnmounted } from 'vue'
+import { gsap } from 'gsap'
 import type { Zone } from '@/types'
 import { useZoneStore } from '@/features/zones/store'
 import BaseModal from '@/shared/ui/BaseModal.vue'
+import LoadingButton from '@/shared/ui/LoadingButton.vue'
 
 const zoneStore = useZoneStore()
+const containerRef = ref<HTMLElement | null>(null)
+let animCtx: gsap.Context | null = null
+
+watch(() => zoneStore.zones.length, async (len) => {
+  if (len === 0) return
+  await nextTick()
+  animCtx?.revert()
+  animCtx = gsap.context(() => {
+    gsap.from('tbody tr', {
+      opacity: 0,
+      y: 12,
+      stagger: 0.04,
+      duration: 0.35,
+      ease: 'power2.out',
+    })
+  }, containerRef.value)
+})
+
+onUnmounted(() => {
+  animCtx?.revert()
+})
 const showModal = ref(false)
 const saving = ref(false)
 const editingId = ref<number | null>(null)

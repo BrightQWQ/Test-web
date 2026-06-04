@@ -7,15 +7,15 @@
       </div>
       <div class="flex items-center gap-3">
         <span v-if="autoSaveStatus" class="text-xs text-text-secondary">{{ autoSaveStatus }}</span>
-        <button
+        <LoadingButton
           @click="saveDraft"
-          :disabled="saving"
+          :loading="saving"
           class="text-sm px-4 py-2 rounded-lg transition-all duration-300"
           :class="saveSuccess ? 'bg-accent text-white' : 'btn-primary'"
         >
           {{ saveSuccess ? '保存成功~' : '保存草稿' }}
-        </button>
-        <button @click="submit" :disabled="saving || !canSubmit" class="btn-accent text-sm">提交结果</button>
+        </LoadingButton>
+        <LoadingButton @click="submit" :loading="saving" :disabled="!canSubmit" class="btn-accent text-sm">提交结果</LoadingButton>
       </div>
     </div>
 
@@ -37,6 +37,7 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import DynamicForm, { type FormFieldConfig } from '@/features/forms/components/DynamicForm.vue'
+import LoadingButton from '@/shared/ui/LoadingButton.vue'
 import { taskApi, submissionApi } from '@/api'
 import type { TestTask, Submission } from '@/types'
 

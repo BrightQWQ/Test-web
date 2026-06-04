@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div ref="containerRef">
     <div class="flex items-center justify-between mb-6">
       <h2 class="text-xl font-bold">任务管理</h2>
       <button @click="showModal = true" class="btn-primary text-sm">+ 发布任务</button>
@@ -95,25 +95,48 @@
       </div>
       <template #footer>
         <button @click="showModal = false" class="px-4 py-2 text-sm text-text-secondary hover:bg-slate-50 rounded-lg">取消</button>
-        <button @click="createTask" :disabled="creating" class="btn-primary text-sm">
-          {{ creating ? '创建中...' : '创建任务' }}
-        </button>
+        <LoadingButton @click="createTask" :loading="creating" class="btn-primary text-sm">
+          创建任务
+        </LoadingButton>
       </template>
     </BaseModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch, nextTick, onUnmounted } from 'vue'
+import { gsap } from 'gsap'
 import { useTaskStore } from '@/features/tasks/store'
 import { useTemplateStore } from '@/features/templates/store'
 import { useZoneStore } from '@/features/zones/store'
 import { formatDate } from '@/shared/utils/format'
 import BaseModal from '@/shared/ui/BaseModal.vue'
+import LoadingButton from '@/shared/ui/LoadingButton.vue'
 
 const taskStore = useTaskStore()
 const templateStore = useTemplateStore()
 const zoneStore = useZoneStore()
+const containerRef = ref<HTMLElement | null>(null)
+let animCtx: gsap.Context | null = null
+
+watch(() => taskStore.tasks.length, async (len) => {
+  if (len === 0) return
+  await nextTick()
+  animCtx?.revert()
+  animCtx = gsap.context(() => {
+    gsap.from('tbody tr', {
+      opacity: 0,
+      y: 12,
+      stagger: 0.04,
+      duration: 0.35,
+      ease: 'power2.out',
+    })
+  }, containerRef.value)
+})
+
+onUnmounted(() => {
+  animCtx?.revert()
+})
 
 const showModal = ref(false)
 const creating = ref(false)

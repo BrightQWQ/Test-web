@@ -1,5 +1,5 @@
 <template>
-  <div class="login-page">
+  <div ref="pageRef" class="login-page">
     <!-- 浮动方块背景 -->
     <ul class="bg-squares">
       <li></li>
@@ -26,7 +26,7 @@
           <label>密码</label>
         </div>
 
-        <p v-if="error" class="error-msg">{{ error }}</p>
+        <p v-if="error" ref="errorRef" class="error-msg">{{ error }}</p>
 
         <button type="submit" :disabled="loading">
           {{ loading ? '登录中...' : '登录' }}
@@ -37,14 +37,17 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { reactive, ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { gsap } from 'gsap'
 import { useAuthStore } from '@/features/auth/store'
 
 const router = useRouter()
 const auth = useAuthStore()
 const loading = ref(false)
 const error = ref('')
+const pageRef = ref<HTMLElement | null>(null)
+const errorRef = ref<HTMLElement | null>(null)
 
 const form = reactive({
   email: '',
@@ -63,6 +66,77 @@ async function handleSubmit() {
     loading.value = false
   }
 }
+
+let ctx: gsap.Context | null = null
+
+onMounted(() => {
+  if (!pageRef.value) return
+
+  ctx = gsap.context(() => {
+    // 背景方块无限循环
+    const squares = gsap.utils.toArray('.bg-squares li') as HTMLElement[]
+    squares.forEach((sq) => {
+      gsap.set(sq, {
+        y: '120vh',
+        opacity: gsap.utils.random(0.2, 0.6),
+      })
+      gsap.to(sq, {
+        y: '-120vh',
+        rotation: gsap.utils.random(200, 600),
+        opacity: 0,
+        duration: gsap.utils.random(15, 30),
+        repeat: -1,
+        ease: 'none',
+        delay: gsap.utils.random(0, 12),
+      })
+    })
+
+    // 登录框入场
+    gsap.from('.login-box', {
+      opacity: 0,
+      scale: 0.92,
+      y: 30,
+      duration: 0.6,
+      ease: 'power2.out',
+      delay: 0.1,
+    })
+
+    // 表单字段 stagger
+    gsap.from('.user-box', {
+      opacity: 0,
+      y: 20,
+      stagger: 0.1,
+      duration: 0.4,
+      ease: 'power2.out',
+      delay: 0.35,
+    })
+
+    // Logo 淡入
+    gsap.from('.login-box img', {
+      opacity: 0,
+      scale: 0.8,
+      duration: 0.5,
+      ease: 'back.out(1.5)',
+      delay: 0.2,
+    })
+  }, pageRef.value)
+})
+
+onUnmounted(() => {
+  ctx?.revert()
+})
+
+// 错误消息出现时抖动
+watch(error, (val) => {
+  if (val && errorRef.value) {
+    gsap.fromTo(errorRef.value,
+      { x: -8 },
+      { x: 8, duration: 0.08, repeat: 4, yoyo: true, ease: 'power1.inOut', onComplete: () => {
+        gsap.set(errorRef.value, { x: 0 })
+      }}
+    )
+  }
+})
 </script>
 
 <style scoped>
@@ -209,10 +283,9 @@ async function handleSubmit() {
   position: absolute;
   bottom: -160px;
   background-color: rgba(14, 165, 233, 0.08);
-  animation: square 20s linear infinite;
 }
 
-/* 为每个方块设置不同的位置、大小、动画延迟时间、动画时长、背景色 */
+/* 为每个方块设置不同的位置、大小 */
 .bg-squares li:nth-child(1) {
   left: 10%;
   width: 40px;
@@ -223,15 +296,12 @@ async function handleSubmit() {
   left: 20%;
   width: 80px;
   height: 80px;
-  animation-delay: 2s;
-  animation-duration: 17s;
 }
 
 .bg-squares li:nth-child(3) {
   left: 25%;
   width: 40px;
   height: 40px;
-  animation-delay: 4s;
 }
 
 .bg-squares li:nth-child(4) {
@@ -239,7 +309,6 @@ async function handleSubmit() {
   width: 60px;
   height: 60px;
   background-color: rgba(255, 255, 255, 0.25);
-  animation-duration: 22s;
 }
 
 .bg-squares li:nth-child(5) {
@@ -253,22 +322,18 @@ async function handleSubmit() {
   width: 120px;
   height: 120px;
   background-color: rgba(255, 255, 255, 0.2);
-  animation-delay: 3s;
 }
 
 .bg-squares li:nth-child(7) {
   left: 32%;
   width: 160px;
   height: 160px;
-  animation-delay: 7s;
 }
 
 .bg-squares li:nth-child(8) {
   left: 55%;
   width: 20px;
   height: 20px;
-  animation-delay: 15s;
-  animation-duration: 40s;
 }
 
 .bg-squares li:nth-child(9) {
@@ -276,25 +341,11 @@ async function handleSubmit() {
   width: 10px;
   height: 10px;
   background-color: rgba(255, 255, 255, 0.3);
-  animation-delay: 2s;
-  animation-duration: 40s;
 }
 
 .bg-squares li:nth-child(10) {
   left: 90%;
   width: 160px;
   height: 160px;
-  animation-delay: 11s;
-}
-
-@keyframes square {
-  0% {
-    transform: translateY(0) rotate(0deg);
-    opacity: 0.8;
-  }
-  100% {
-    transform: translateY(-120vh) rotate(600deg);
-    opacity: 0;
-  }
 }
 </style>
