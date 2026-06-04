@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/features/auth/store'
 
 /**
  * Vue Router 配置。
@@ -21,87 +21,87 @@ const router = createRouter({
     {
       path: '/login',
       name: 'Login',
-      component: () => import('@/views/LoginView.vue'),
+      component: () => import('@/features/auth/pages/LoginPage.vue'),
       meta: { public: true },
     },
     {
       path: '/',
       name: 'Root',
-      component: () => import('@/views/LoginView.vue'),
+      component: () => import('@/features/auth/pages/LoginPage.vue'),
       meta: { public: true },
     },
     {
       path: '/dashboard',
-      component: () => import('@/views/dashboard/LayoutView.vue'),
+      component: () => import('@/features/dashboard/pages/LayoutView.vue'),
       children: [
         {
           path: '',
           name: 'Dashboard',
-          component: () => import('@/views/dashboard/DashboardView.vue'),
+          component: () => import('@/features/dashboard/pages/DashboardView.vue'),
         },
         {
           path: 'tasks',
           name: 'TesterTasks',
-          component: () => import('@/views/dashboard/TasksView.vue'),
+          component: () => import('@/features/tasks/pages/TesterTasksPage.vue'),
         },
         {
           path: 'test/:taskId',
           name: 'Test',
-          component: () => import('@/views/dashboard/TestView.vue'),
+          component: () => import('@/features/tasks/pages/TestPage.vue'),
         },
       ],
     },
     {
       path: '/admin',
-      component: () => import('@/views/admin/LayoutView.vue'),
+      component: () => import('@/features/admin/pages/LayoutView.vue'),
       meta: { requiresRole: ['admin'] },
       children: [
         {
           path: 'templates',
           name: 'AdminTemplates',
-          component: () => import('@/views/admin/TemplatesView.vue'),
+          component: () => import('@/features/templates/pages/TemplatesView.vue'),
           meta: { requiresRole: ['admin'] },
         },
         {
           path: 'templates/new',
           name: 'AdminTemplateNew',
-          component: () => import('@/views/admin/TemplateEditView.vue'),
+          component: () => import('@/features/templates/pages/TemplateEditView.vue'),
           meta: { requiresRole: ['admin'] },
         },
         {
           path: 'templates/:id/edit',
           name: 'AdminTemplateEdit',
-          component: () => import('@/views/admin/TemplateEditView.vue'),
+          component: () => import('@/features/templates/pages/TemplateEditView.vue'),
           meta: { requiresRole: ['admin'] },
         },
         {
           path: 'tasks',
           name: 'AdminTasks',
-          component: () => import('@/views/admin/TasksView.vue'),
+          component: () => import('@/features/tasks/pages/AdminTasksPage.vue'),
           meta: { requiresRole: ['admin'] },
         },
         {
           path: 'tasks/:id/submissions',
           name: 'AdminSubmissions',
-          component: () => import('@/views/admin/SubmissionsView.vue'),
+          component: () => import('@/features/submissions/pages/SubmissionsView.vue'),
           meta: { requiresRole: ['admin'] },
         },
         {
           path: 'submissions',
           name: 'AdminResults',
-          component: () => import('@/views/admin/AllSubmissionsView.vue'),
+          component: () => import('@/features/submissions/pages/AllSubmissionsView.vue'),
           meta: { requiresRole: ['admin', 'viewer'] },
         },
         {
           path: 'users',
           name: 'AdminUsers',
-          component: () => import('@/views/admin/UsersView.vue'),
+          component: () => import('@/features/auth/pages/UsersView.vue'),
           meta: { requiresRole: ['admin'] },
         },
         {
           path: 'zones',
           name: 'AdminZones',
-          component: () => import('@/views/admin/ZonesView.vue'),
+          component: () => import('@/features/zones/pages/ZonesView.vue'),
           meta: { requiresRole: ['admin'] },
         },
       ],
