@@ -1,12 +1,40 @@
 <template>
   <div class="flex flex-col border border-slate-200 rounded-xl bg-white overflow-hidden" style="min-height: 320px;">
-    <!-- 头部：模型标识 -->
-    <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 bg-slate-50/50">
-      <span class="text-lg">✨</span>
-      <span class="text-sm font-semibold text-text-primary">Gemini</span>
-      <span v-if="promptRule" class="ml-2 text-xs text-accent bg-accent/10 px-2 py-0.5 rounded-full truncate max-w-[150px]" :title="promptRule">
-        已关联 Prompt 规则
-      </span>
+    <!-- 头部：模型标识 + Prompt 关联选择 -->
+    <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/50 space-y-2">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">✨</span>
+        <span class="text-sm font-semibold text-text-primary">Gemini</span>
+        <span v-if="activePromptLabel" class="ml-2 text-xs text-accent bg-accent/10 px-2 py-0.5 rounded-full truncate max-w-[150px]" :title="activePromptLabel">
+          {{ activePromptLabel }}
+        </span>
+      </div>
+
+      <!-- Prompt 关联选择：列出同表单所有 prompt 字段，可单选或不关联 -->
+      <div v-if="allPromptFields.length > 0" class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs text-text-secondary mr-1">关联 Prompt：</span>
+        <label
+          v-for="promptField in allPromptFields"
+          :key="promptField.key"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs cursor-pointer transition-colors select-none"
+          :class="selectedPromptKey === promptField.key ? 'border-accent bg-accent/10 text-accent' : 'border-slate-200 text-text-secondary hover:border-primary/50'"
+        >
+          <input
+            type="radio"
+            :value="promptField.key"
+            v-model="selectedPromptKey"
+            class="hidden"
+          />
+          <span class="truncate max-w-[100px]">{{ promptField.label }}</span>
+        </label>
+        <label
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs cursor-pointer transition-colors select-none"
+          :class="selectedPromptKey === '' ? 'border-slate-400 bg-slate-100 text-text-primary' : 'border-slate-200 text-text-secondary hover:border-primary/50'"
+        >
+          <input type="radio" value="" v-model="selectedPromptKey" class="hidden" />
+          <span>不关联</span>
+        </label>
+      </div>
     </div>
 
     <!-- 手动上传附件列表：显示已上传的附件，点击 × 删除单个附件 -->
@@ -69,7 +97,7 @@
       <div v-if="messages.length === 0 && !generating" class="flex flex-col items-center justify-center h-full text-text-secondary py-8">
         <span class="text-3xl mb-2">✨</span>
         <span class="text-sm">输入内容，开始对话</span>
-        <span v-if="promptRule" class="text-xs mt-1 text-accent">已自动关联 Prompt 规则</span>
+        <span v-if="activePromptLabel" class="text-xs mt-1 text-accent">已关联 {{ activePromptLabel }}</span>
       </div>
     </div>
 
@@ -148,6 +176,7 @@ const props = defineProps<{
   disabled?: boolean
   formData?: Record<string, any>
   fields?: FormFieldConfig[]
+  fieldKey?: string
 }>()
 
 const emit = defineEmits<{
@@ -164,15 +193,67 @@ const messages = computed({
   set: (val) => emit('update:modelValue', val),
 })
 
-/** 从同表单字段中读取 Prompt 规则内容 */
+/** 同表单中所有 prompt 类型字段 */
+const allPromptFields = computed(() => {
+  return (props.fields || []).filter((f) => f.type === 'prompt')
+})
+
+/** 当前 Gemini 字段关联的 prompt 字段 key，保存于 formData[fieldKey + '_prompt'] */
+const selectedPromptKey = computed({
+  get: () => props.formData?.[props.fieldKey + '_prompt'] as string | undefined,
+  set: (val) => {
+    if (props.formData && props.fieldKey) {
+      props.formData[props.fieldKey + '_prompt'] = val
+    }
+  },
+})
+
+/** 根据用户选择或向后兼容逻辑，获取最终生效的 Prompt 内容 */
 const promptRule = computed(() => {
   if (!props.fields) return ''
+
+  // 用户已做选择
+  if (props.fieldKey && props.formData) {
+    const savedKey = props.formData[props.fieldKey + '_prompt']
+    if (savedKey !== undefined) {
+      if (savedKey === '') return '' // 用户明确选择不关联
+      const selectedField = props.fields.find((f) => f.key === savedKey)
+      if (selectedField) {
+        const val = props.formData[savedKey]
+        if (typeof val === 'string') return val
+        if (selectedField.promptText) return selectedField.promptText
+        return ''
+      }
+      return ''
+    }
+  }
+
+  // 向后兼容：未做选择时，自动关联第一个 prompt
   const promptField = props.fields.find((f) => f.type === 'prompt')
   if (!promptField) return ''
-  if (promptField.promptText) return promptField.promptText
   const val = props.formData?.[promptField.key]
   if (typeof val === 'string') return val
+  if (promptField.promptText) return promptField.promptText
   return ''
+})
+
+/** 当前生效的 prompt 字段标签，用于 UI 展示 */
+const activePromptLabel = computed(() => {
+  if (!props.fields) return ''
+
+  // 用户已做选择
+  if (props.fieldKey && props.formData) {
+    const savedKey = props.formData[props.fieldKey + '_prompt']
+    if (savedKey !== undefined) {
+      if (savedKey === '') return ''
+      const selectedField = props.fields.find((f) => f.key === savedKey)
+      return selectedField ? selectedField.label : ''
+    }
+  }
+
+  // 向后兼容：未做选择时，显示第一个 prompt 的标签
+  const promptField = props.fields.find((f) => f.type === 'prompt')
+  return promptField ? promptField.label : ''
 })
 
 /** 所有附件 = 手动上传 */

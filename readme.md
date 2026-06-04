@@ -30,7 +30,7 @@ AI 驱动的测试任务管理平台。管理员通过可视化表单设计器�
 | AI 对话 | 💬 | 手动填写多轮问答（用户 + AI） |
 | Qwen | 🤖 | 阿里通义千问多模态 AI 对话（支持图片/视频附件） |
 | Gemini | ✨ | Google Gemini 多模态 AI 对话（支持图片/视频附件） |
-| Prompt 预览 | 📝 | 管理员预设 Prompt，测试员只读可复制 |
+| Prompt 规则 | 📝 | 管理员预设 Prompt，测试员可编辑修改 |
 | 预置媒体 | 🎯 | 管理员上传参考媒体，测试员仅播放 |
 | Lyria 生成歌曲 | 🎵 | Google Lyria 自动歌曲生成 |
 
@@ -376,10 +376,12 @@ process_video_editor()
 **Qwen**：直接通过 Dashscope `MultiModalConversation.call()` 调用，附件转为 base64 data URI。
 
 **Gemini**：
-1. 视频附件先经 FFmpeg 压缩（480p/2fps/单声道）
-2. 通过 `client.files.upload()` 上传到 Google 服务端
-3. 等待服务端处理完成（轮询，最多 120 秒）
-4. 调用 `generate_content()` 获取结果
+1. 支持可选关联同表单中的 Prompt 规则字段（多个 Prompt 时可手动选择关联哪一个，也可选择不关联）
+2. 每个 Gemini 字段独立保存关联选择，不同 Gemini 可关联不同 Prompt
+3. 视频附件先经 FFmpeg 压缩（480p/2fps/单声道）
+4. 通过 `client.files.upload()` 上传到 Google 服务端
+5. 等待服务端处理完成（轮询，最多 120 秒）
+6. 调用 `generate_content()` 获取结果，关联的 Prompt 作为 `system_prompt` 传入
 
 **Lyria**：调用 `generate_music()` 生成歌曲，输出保存到上传目录。
 
@@ -453,6 +455,14 @@ router.beforeEach:
   { "user": "问题2", "ai": "回答2" }
 ]
 ```
+
+### Prompt 规则字段
+
+```json
+"管理员预设的 Prompt 内容（测试员可编辑修改）"
+```
+
+每个 Gemini / Qwen 字段在 `formData` 中额外保存关联选择：`formData[{fieldKey}_prompt]` = 关联的 Prompt 字段 key（空字符串表示不关联）。
 
 ### Gemini / Qwen 字段
 

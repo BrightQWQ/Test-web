@@ -18,6 +18,7 @@
         :disabled="disabled"
         :form-data="formData"
         :fields="fields"
+        :field-key="field.key"
       />
     </div>
     <slot />
