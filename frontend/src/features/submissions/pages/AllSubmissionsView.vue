@@ -31,6 +31,7 @@
           <div
             v-for="s in col.items"
             :key="s.id"
+            :data-id="s.id"
             class="card p-3 cursor-pointer hover:shadow-md transition-shadow"
             @click="openDetail(s)"
           >
@@ -185,6 +186,10 @@ function openDetail(s: Submission) {
 
 async function removeSubmission(id: number) {
   if (!confirm('确定要删除这条提交记录吗？关联的文件也会被删除。')) return
+  const el = containerRef.value?.querySelector(`.card[data-id="${id}"]`)
+  if (el) {
+    await gsap.to(el, { opacity: 0, scale: 0.92, duration: 0.25, ease: 'power2.in' }).then()
+  }
   try {
     await submissionStore.remove(id)
     if (selected.value?.id === id) {

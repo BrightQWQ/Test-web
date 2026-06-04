@@ -17,7 +17,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="task in taskStore.tasks" :key="task.id" class="border-t border-slate-100">
+          <tr v-for="task in taskStore.tasks" :key="task.id" :data-id="task.id" class="border-t border-slate-100">
             <td class="px-4 py-3">{{ task.title }}</td>
             <td class="px-4 py-3">
               <span v-if="task.zone" class="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary">{{ task.zone.name }}</span>
@@ -219,6 +219,10 @@ async function closeTask(id: number) {
 
 async function deleteTask(id: number) {
   if (!confirm('确认删除该任务？此操作不可恢复。')) return
+  const el = containerRef.value?.querySelector(`tr[data-id="${id}"]`)
+  if (el) {
+    await gsap.to(el, { opacity: 0, x: -20, duration: 0.25, ease: 'power2.in' }).then()
+  }
   try {
     await taskStore.remove(id)
   } catch (e: any) {

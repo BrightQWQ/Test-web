@@ -15,7 +15,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="zone in zoneStore.zones" :key="zone.id" class="border-t border-slate-100">
+          <tr v-for="zone in zoneStore.zones" :key="zone.id" :data-id="zone.id" class="border-t border-slate-100">
             <td class="px-4 py-3 font-medium">{{ zone.name }}</td>
             <td class="px-4 py-3 text-text-secondary">{{ zone.description || '-' }}</td>
             <td class="px-4 py-3 text-right space-x-2">
@@ -141,6 +141,10 @@ async function saveZone() {
 
 async function deleteZone(id: number) {
   if (!confirm('确认删除该分区？关联的任务将变为无分区状态。')) return
+  const el = containerRef.value?.querySelector(`tr[data-id="${id}"]`)
+  if (el) {
+    await gsap.to(el, { opacity: 0, x: -20, duration: 0.25, ease: 'power2.in' }).then()
+  }
   try {
     await zoneStore.remove(id)
   } catch (e: any) {

@@ -5,7 +5,7 @@
       <button @click="exportCSV" class="btn-warm text-sm">导出 CSV</button>
     </div>
     <div v-if="submissionStore.submissions.length" class="space-y-4">
-      <div v-for="s in submissionStore.submissions" :key="s.id" class="card">
+      <div v-for="s in submissionStore.submissions" :key="s.id" :data-id="s.id" class="card">
         <div class="flex items-center justify-between mb-2">
           <span class="font-medium">{{ s.user?.name || `用户 #${s.user_id}` }}</span>
           <div class="flex items-center gap-3">
@@ -60,6 +60,10 @@ onMounted(() => {
 
 async function removeSubmission(id: number) {
   if (!confirm('确定要删除这条提交记录吗？关联的文件也会被删除。')) return
+  const el = containerRef.value?.querySelector(`.card[data-id="${id}"]`)
+  if (el) {
+    await gsap.to(el, { opacity: 0, scale: 0.92, duration: 0.25, ease: 'power2.in' }).then()
+  }
   try {
     await submissionStore.remove(id)
   } catch (e: any) {

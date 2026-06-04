@@ -6,7 +6,7 @@
     </div>
 
     <div v-if="templateStore.templates.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      <div v-for="t in templateStore.templates" :key="t.id" class="card hover:shadow-md transition-shadow">
+      <div v-for="t in templateStore.templates" :key="t.id" :data-id="t.id" class="card hover:shadow-md transition-shadow">
         <div class="flex items-start justify-between mb-3">
           <h3 class="font-medium text-text-primary">{{ t.name }}</h3>
           <span class="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary">v{{ t.version }}</span>
@@ -64,6 +64,10 @@ onMounted(() => {
 
 async function deleteTemplate(id: number) {
   if (!confirm('确认删除该模板？关联任务将不受影响。')) return
+  const el = containerRef.value?.querySelector(`.card[data-id="${id}"]`)
+  if (el) {
+    await gsap.to(el, { opacity: 0, scale: 0.92, duration: 0.25, ease: 'power2.in' }).then()
+  }
   try {
     await templateStore.load() // refresh
     const { templateApi } = await import('@/api')

@@ -10,7 +10,7 @@
       <div
         v-for="(item, idx) in messages"
         :key="idx"
-        class="space-y-2 p-3 bg-slate-50 rounded-lg border border-slate-100"
+        class="chat-group space-y-2 p-3 bg-slate-50 rounded-lg border border-slate-100"
       >
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-text-secondary">对话 {{ idx + 1 }}</span>
@@ -63,7 +63,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
+import { gsap } from 'gsap'
 
 interface ChatMessage {
   user: string
@@ -87,13 +88,45 @@ const messages = computed({
   set: (val) => emit('update:modelValue', val),
 })
 
+watch(() => messages.value.length, async (newLen, oldLen) => {
+  if (typeof oldLen === 'undefined') return
+  if (newLen > oldLen) {
+    await nextTick()
+    const items = document.querySelectorAll('.chat-group')
+    const last = items[items.length - 1]
+    if (last) {
+      gsap.from(last, { opacity: 0, y: 16, duration: 0.35, ease: 'power2.out' })
+    }
+  }
+})
+
 function addGroup() {
   messages.value = [...messages.value, { user: '', ai: '' }]
 }
 
 function removeGroup(idx: number) {
-  const next = [...messages.value]
-  next.splice(idx, 1)
-  messages.value = next
+  const items = document.querySelectorAll('.chat-group')
+  const el = items[idx] as HTMLElement | undefined
+  if (el) {
+    gsap.to(el, {
+      opacity: 0,
+      x: -20,
+      height: 0,
+      marginBottom: 0,
+      paddingTop: 0,
+      paddingBottom: 0,
+      duration: 0.25,
+      ease: 'power2.in',
+      onComplete: () => {
+        const next = [...messages.value]
+        next.splice(idx, 1)
+        messages.value = next
+      }
+    })
+  } else {
+    const next = [...messages.value]
+    next.splice(idx, 1)
+    messages.value = next
+  }
 }
 </script>

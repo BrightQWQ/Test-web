@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div ref="containerRef">
     <div class="flex items-center justify-between mb-6">
       <h1 class="text-2xl font-bold">人员管理</h1>
       <button @click="showForm = true" class="btn-primary">+ 新增人员</button>
@@ -20,7 +20,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="u in users" :key="u.id" class="border-b border-slate-50 hover:bg-slate-50">
+          <tr v-for="u in users" :key="u.id" :data-id="u.id" class="border-b border-slate-50 hover:bg-slate-50">
             <td class="px-4 py-3">{{ u.id }}</td>
             <td class="px-4 py-3">{{ u.name }}</td>
             <td class="px-4 py-3">{{ u.email }}</td>
@@ -83,6 +83,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { gsap } from 'gsap'
 import { useAuthStore } from '@/features/auth/store'
 import { userApi } from '@/api'
 import { formatDate } from '@/shared/utils/format'
@@ -96,6 +97,7 @@ const loading = ref(false)
 const showForm = ref(false)
 const creating = ref(false)
 const error = ref('')
+const containerRef = ref<HTMLElement | null>(null)
 
 const form = ref({
   name: '',
@@ -144,6 +146,10 @@ async function handleCreate() {
 
 async function handleDelete(u: User) {
   if (!confirm(`确定要删除用户 "${u.name}" 吗？此操作不可撤销。`)) return
+  const el = containerRef.value?.querySelector(`tr[data-id="${u.id}"]`)
+  if (el) {
+    await gsap.to(el, { opacity: 0, x: -20, duration: 0.25, ease: 'power2.in' }).then()
+  }
   try {
     await userApi.delete(u.id)
     await loadUsers()
