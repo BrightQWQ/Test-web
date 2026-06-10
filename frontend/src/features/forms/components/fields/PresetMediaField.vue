@@ -11,7 +11,7 @@
         <span class="text-sm truncate">{{ presetFile.filename }}</span>
       </div>
       <video v-if="presetFile.type?.startsWith('video/')" :src="fullUrl(presetFile.url)" controls class="w-full max-h-64 rounded" />
-      <audio v-else-if="presetFile.type?.startsWith('audio/')" :src="fullUrl(presetFile.url)" controls class="w-full" />
+      <AudioWaveform v-else-if="presetFile.type?.startsWith('audio/')" :url="fullUrl(presetFile.url)" class="w-full" />
       <div v-else class="text-sm text-text-secondary">不支持的文件类型: {{ presetFile.type }}</div>
     </div>
 
@@ -22,6 +22,8 @@
 </template>
 
 <script setup lang="ts">
+import AudioWaveform from '@/shared/ui/AudioWaveform.vue'
+
 const props = defineProps<{
   label?: string
   required?: boolean

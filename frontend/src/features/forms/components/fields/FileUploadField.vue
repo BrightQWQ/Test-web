@@ -32,16 +32,9 @@
         <!-- 删除已上传的文件 -->
         <button v-if="!disabled" @click="$emit('update:modelValue', undefined)" class="text-red-500 text-xs hover:underline">删除</button>
       </div>
-      <audio
+      <AudioWaveform
         v-if="fileType === 'audio'"
-        ref="audioEl"
-        :src="fullUrl"
-        controls
-        class="w-full"
-        @play="isPlaying = true"
-        @pause="isPlaying = false"
-        @timeupdate="onTimeUpdate"
-        @loadedmetadata="onLoadedMetadata"
+        :url="fullUrl"
       />
       <video v-else-if="fileType === 'video'" :src="fullUrl" controls class="w-full max-h-96 rounded object-contain" />
     </div>
@@ -53,6 +46,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { uploadApi } from '@/api'
+import AudioWaveform from '@/shared/ui/AudioWaveform.vue'
 import type { UploadResponse } from '@/types'
 
 const props = defineProps<{
@@ -71,10 +65,6 @@ const emit = defineEmits<{
 const fileInput = ref<HTMLInputElement | null>(null)
 const uploading = ref(false)
 const progress = ref(0)
-const audioEl = ref<HTMLAudioElement | null>(null)
-const isPlaying = ref(false)
-const currentTime = ref(0)
-const duration = ref(0)
 
 const fullUrl = computed(() => {
   if (!props.modelValue?.url) return ''
@@ -88,24 +78,6 @@ const acceptTypes = computed(() => {
   if (props.fileType === 'video') return 'video/*'
   return 'audio/*,video/*'
 })
-
-function onTimeUpdate() {
-  if (audioEl.value) {
-    currentTime.value = audioEl.value.currentTime
-  }
-}
-
-function onLoadedMetadata() {
-  if (audioEl.value) {
-    duration.value = audioEl.value.duration
-  }
-}
-
-function formatTime(seconds: number): string {
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${s.toString().padStart(2, '0')}`
-}
 
 async function uploadFile(file: File) {
   uploading.value = true

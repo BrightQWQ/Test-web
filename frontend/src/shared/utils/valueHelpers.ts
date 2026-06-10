@@ -36,7 +36,7 @@ export function isChatMessages(value: any): boolean {
 /** 判断是否为 Lyria 生成结果 */
 export function isLyriaValue(value: any): boolean {
   return value && typeof value === 'object' && !Array.isArray(value) && (
-    'song_name' in value || 'model' in value || 'output_format' in value || 'prompt' in value || 'audio_url' in value
+    'song_name' in value || 'model' in value || 'output_format' in value || 'prompt' in value || 'audio_url' in value || 'versions' in value
   )
 }
 

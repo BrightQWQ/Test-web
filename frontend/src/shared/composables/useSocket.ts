@@ -1,5 +1,6 @@
 import { onMounted, onUnmounted } from 'vue'
-import { getSocket, onEvent, offEvent } from '@/shared/socket'
+import { tryOnScopeDispose } from '@vueuse/core'
+import { getSocket, onEvent, offEvent, socketStatus, socketError } from '@/shared/socket'
 
 export function useSocket(event: string, handler: (...args: any[]) => void) {
   onMounted(() => {
@@ -10,4 +11,10 @@ export function useSocket(event: string, handler: (...args: any[]) => void) {
   onUnmounted(() => {
     offEvent(event, handler)
   })
+
+  tryOnScopeDispose(() => {
+    offEvent(event, handler)
+  })
 }
+
+export { socketStatus, socketError }

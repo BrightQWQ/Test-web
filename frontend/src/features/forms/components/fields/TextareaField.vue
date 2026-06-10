@@ -12,7 +12,7 @@
       :required="required"
       :disabled="disabled"
       rows="4"
-      class="input resize-none"
+      class="dy-textarea dy-textarea-bordered dy-textarea-sm w-full resize-none"
     />
     <p v-if="description" class="text-xs text-text-secondary">{{ description }}</p>
   </div>

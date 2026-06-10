@@ -2,7 +2,7 @@
   <button
     :type="type"
     :disabled="loading || disabled"
-    class="relative overflow-hidden"
+    class="dy-btn dy-btn-primary relative overflow-hidden"
     v-bind="$attrs"
   >
     <span ref="textRef" class="inline-flex items-center justify-center gap-2">
@@ -37,7 +37,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { gsap } from 'gsap'
 
 defineOptions({
@@ -53,7 +53,7 @@ const props = defineProps<{
 const textRef = ref<HTMLElement | null>(null)
 const spinnerRef = ref<HTMLElement | null>(null)
 
-watch(() => props.loading, (isLoading) => {
+function animateLoading(isLoading: boolean) {
   if (!textRef.value || !spinnerRef.value) return
 
   if (isLoading) {
@@ -63,5 +63,11 @@ watch(() => props.loading, (isLoading) => {
     gsap.to(spinnerRef.value, { opacity: 0, duration: 0.12 })
     gsap.to(textRef.value, { opacity: 1, y: 0, duration: 0.22, ease: 'power2.out', delay: 0.08 })
   }
+}
+
+watch(() => props.loading, animateLoading)
+
+onMounted(() => {
+  animateLoading(props.loading)
 })
 </script>

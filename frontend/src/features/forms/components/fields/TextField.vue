@@ -12,7 +12,7 @@
       :placeholder="placeholder"
       :required="required"
       :disabled="disabled"
-      class="input"
+      class="dy-input dy-input-bordered dy-input-sm w-full"
     />
     <p v-if="description" class="text-xs text-text-secondary">{{ description }}</p>
   </div>

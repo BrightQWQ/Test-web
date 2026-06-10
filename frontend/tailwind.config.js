@@ -14,5 +14,19 @@ export default {
       },
     },
   },
-  plugins: [require('@tailwindcss/forms')],
+  plugins: [require('@tailwindcss/forms'), require('daisyui')],
+  daisyui: {
+    prefix: 'dy-',
+    themes: [
+      {
+        shawfee: {
+          primary: '#0ea5e9',
+          accent: '#34D399',
+          neutral: '#1E293B',
+          'base-100': '#FFFFFF',
+          'base-200': '#F8FAFC',
+        },
+      },
+    ],
+  },
 }

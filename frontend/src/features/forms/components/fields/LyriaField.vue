@@ -1,16 +1,18 @@
 <template>
-  <div class="space-y-2">
+  <div class="space-y-4">
     <label v-if="label" class="block text-sm font-medium text-text-primary">
       {{ label }}
       <span v-if="required" class="text-red-500">*</span>
     </label>
 
-    <div class="space-y-4">
+    <!-- ===== 当前编辑区 ===== -->
+    <div class="card space-y-4">
       <!-- 歌名 -->
       <div>
         <label class="block text-xs font-medium text-text-secondary mb-1">歌名</label>
         <input
-          v-model="internalValue.song_name"
+          :value="songName"
+          @input="updateField('song_name', ($event.target as HTMLInputElement).value)"
           :disabled="disabled || isGenerating"
           class="input text-sm"
           placeholder="为歌曲命名（用于输出文件名）"
@@ -21,14 +23,24 @@
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-medium text-text-secondary mb-1">模型</label>
-          <select v-model="internalValue.model" :disabled="disabled || isGenerating" class="input text-sm">
+          <select
+            :value="modelVal"
+            @change="updateField('model', ($event.target as HTMLSelectElement).value)"
+            :disabled="disabled || isGenerating"
+            class="input text-sm"
+          >
             <option value="">请选择</option>
             <option value="lyria-3-pro">lyria-3-pro（完整歌曲）</option>
           </select>
         </div>
         <div>
           <label class="block text-xs font-medium text-text-secondary mb-1">输出格式</label>
-          <select v-model="internalValue.output_format" :disabled="disabled || isGenerating" class="input text-sm">
+          <select
+            :value="outputFormat"
+            @change="updateField('output_format', ($event.target as HTMLSelectElement).value)"
+            :disabled="disabled || isGenerating"
+            class="input text-sm"
+          >
             <option value="">请选择</option>
             <option value="MP3">MP3</option>
             <option value="WAV">WAV</option>
@@ -36,14 +48,15 @@
         </div>
       </div>
 
-      <!-- 提示词输入：描述音乐风格、乐器、情绪等 -->
+      <!-- 提示词输入 -->
       <div>
         <label class="block text-xs font-medium text-text-secondary mb-1">
           提示词输入
           <span v-if="required" class="text-red-500">*</span>
         </label>
         <textarea
-          v-model="internalValue.prompt"
+          :value="promptVal"
+          @input="updateField('prompt', ($event.target as HTMLTextAreaElement).value)"
           :disabled="disabled || isGenerating"
           rows="4"
           class="input text-sm resize-none"
@@ -51,33 +64,121 @@
         />
       </div>
 
-      <!-- 开始生成：调用 Lyria API 生成歌曲，轮询状态最多 6 分钟 -->
+      <!-- 生成按钮 -->
       <button
         v-if="!disabled"
         type="button"
         @click="handleGenerate"
-        :disabled="isGenerating"
+        :disabled="isGenerating || !canGenerate"
         class="btn-primary text-sm w-full"
       >
-        {{ isGenerating ? `生成中 ${progress}%...` : '开始生成' }}
+        {{ buttonText }}
       </button>
 
-      <!-- 生成结果：音频播放器 + 下载链接 -->
-      <div v-if="audioUrl" class="space-y-3">
-        <div class="card p-3 space-y-2">
-          <p class="text-xs font-medium text-text-secondary">生成结果</p>
-          <audio :src="audioUrl" controls class="w-full" />
-          <!-- 下载生成的音频文件 -->
-          <a v-if="audioUrl" :href="audioUrl" download class="text-sm text-primary hover:underline">下载音频</a>
-        </div>
-        <div v-if="lyricsText" class="bg-slate-50 rounded p-3">
-          <p class="text-xs font-medium text-text-secondary mb-1">歌词/描述</p>
-          <pre class="text-xs whitespace-pre-wrap">{{ lyricsText }}</pre>
+      <!-- 当前版本列表 -->
+      <div v-if="displayVersions.length" class="space-y-3">
+        <div
+          v-for="(version, idx) in displayVersions"
+          :key="version.created_at || idx"
+          class="bg-slate-50 rounded-lg p-3 space-y-3 border border-slate-100"
+        >
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-text-secondary">版本 {{ displayVersions.length - idx }}</span>
+            <button
+              v-if="!disabled"
+              type="button"
+              @click="removeVersion(originalIndex(idx))"
+              class="text-xs text-red-500 hover:underline"
+            >
+              删除
+            </button>
+          </div>
+          <AudioWaveform :url="version.audio_url" />
+          <details v-if="version.text" class="bg-white rounded-lg group border border-slate-100">
+            <summary class="text-xs font-medium py-2 px-3 cursor-pointer list-none flex items-center justify-between select-none">
+              <span>歌词/描述</span>
+              <svg class="w-3.5 h-3.5 text-text-secondary transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </summary>
+            <div class="px-3 pb-3">
+              <pre class="text-xs whitespace-pre-wrap break-all">{{ version.text }}</pre>
+            </div>
+          </details>
+          <a :href="version.audio_url" download class="text-sm text-primary hover:underline">下载音频</a>
         </div>
       </div>
 
       <!-- 错误提示 -->
       <p v-if="error" class="text-sm text-red-500">{{ error }}</p>
+
+      <!-- 保留按钮 -->
+      <button
+        v-if="!disabled && canKeep"
+        type="button"
+        @click="keepCurrent"
+        class="btn-accent text-sm w-full"
+      >
+        保留本次结果
+      </button>
+    </div>
+
+    <!-- ===== 已保留的会话列表 ===== -->
+    <div v-if="sessions.length" class="space-y-3">
+      <div class="text-xs font-medium text-text-secondary px-1">已保留记录（{{ sessions.length }}）</div>
+      <div
+        v-for="(session, sIdx) in sessions"
+        :key="sIdx"
+        class="card p-3 space-y-3"
+      >
+        <details class="group">
+          <summary class="cursor-pointer list-none flex items-center justify-between select-none">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs font-medium text-text-secondary shrink-0">#{{ sIdx + 1 }}</span>
+              <span class="text-sm truncate">{{ session.song_name || '未命名' }}</span>
+            </div>
+            <svg class="w-4 h-4 text-text-secondary transition-transform group-open:rotate-180 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </summary>
+
+          <div class="mt-3 space-y-3">
+            <div class="space-y-1">
+              <div v-if="session.song_name" class="text-xs">
+                <span class="text-text-secondary">歌名：</span>{{ session.song_name }}
+              </div>
+              <div class="text-xs">
+                <span class="text-text-secondary">模型：</span>{{ session.model }}
+              </div>
+              <div class="text-xs">
+                <span class="text-text-secondary">格式：</span>{{ session.output_format }}
+              </div>
+              <div class="text-xs">
+                <span class="text-text-secondary">提示词：</span>
+                <p class="whitespace-pre-wrap break-all">{{ session.prompt }}</p>
+              </div>
+            </div>
+
+            <!-- 该会话的版本列表 -->
+            <div v-for="(version, vIdx) in session.versions" :key="vIdx" class="bg-slate-50 rounded-lg p-3 space-y-2 border border-slate-100">
+              <span class="text-xs font-medium text-text-secondary">版本 {{ vIdx + 1 }}</span>
+              <AudioWaveform :url="version.audio_url" />
+              <details v-if="version.text" class="bg-white rounded-lg group border border-slate-100">
+                <summary class="text-xs font-medium py-2 px-3 cursor-pointer list-none flex items-center justify-between select-none">
+                  <span>歌词/描述</span>
+                  <svg class="w-3.5 h-3.5 text-text-secondary transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                  </svg>
+                </summary>
+                <div class="px-3 pb-3">
+                  <pre class="text-xs whitespace-pre-wrap break-all">{{ version.text }}</pre>
+                </div>
+              </details>
+              <a :href="version.audio_url" download class="text-sm text-primary hover:underline">下载音频</a>
+            </div>
+          </div>
+        </details>
+      </div>
     </div>
 
     <p v-if="description" class="text-xs text-text-secondary">{{ description }}</p>
@@ -87,6 +188,21 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { lyriaApi } from '@/api'
+import AudioWaveform from '@/shared/ui/AudioWaveform.vue'
+
+interface LyriaVersion {
+  audio_url: string
+  text: string
+  created_at: string
+}
+
+interface LyriaSession {
+  song_name: string
+  model: string
+  output_format: string
+  prompt: string
+  versions: LyriaVersion[]
+}
 
 const props = defineProps<{
   modelValue?: Record<string, any>
@@ -100,53 +216,106 @@ const emit = defineEmits<{
   'update:modelValue': [value: Record<string, any>]
 }>()
 
-const internalValue = computed({
-  get: () => props.modelValue || {},
-  set: (val) => emit('update:modelValue', val),
+/** 当前表单值（带默认值） */
+const current = computed(() => ({
+  song_name: '',
+  model: 'lyria-3-pro',
+  output_format: 'MP3',
+  prompt: '',
+  versions: [] as LyriaVersion[],
+  sessions: [] as LyriaSession[],
+  ...props.modelValue,
+}))
+
+const songName = computed(() => current.value.song_name)
+const modelVal = computed(() => current.value.model)
+const outputFormat = computed(() => current.value.output_format)
+const promptVal = computed(() => current.value.prompt)
+const sessions = computed(() => current.value.sessions || [])
+
+function updateField(key: string, val: string) {
+  emit('update:modelValue', { ...current.value, [key]: val })
+}
+
+/** 从 modelValue 解析当前版本列表 */
+const rawVersions = computed(() => {
+  const val = current.value
+  if (val.versions && Array.isArray(val.versions)) {
+    return val.versions as LyriaVersion[]
+  }
+  if (val.audio_url) {
+    return [{ audio_url: val.audio_url, text: val.text || '', created_at: '' }]
+  }
+  return []
 })
+
+const displayVersions = computed(() => [...rawVersions.value].reverse())
+
+function originalIndex(displayIdx: number) {
+  return rawVersions.value.length - 1 - displayIdx
+}
 
 const isGenerating = ref(false)
 const progress = ref(0)
-const audioUrl = ref('')
-const lyricsText = ref('')
 const error = ref('')
-const jobId = ref('')
 
-const canGenerate = computed(() => {
-  return internalValue.value.prompt?.trim()
+const canGenerate = computed(() => current.value.prompt?.trim().length > 0)
+
+const canKeep = computed(() => {
+  return rawVersions.value.length > 0
+})
+
+const buttonText = computed(() => {
+  if (isGenerating.value) return `生成中 ${progress.value}%...`
+  return rawVersions.value.length > 0 ? '再次生成' : '开始生成'
 })
 
 function sleep(ms: number) {
-  return new Promise(resolve => setTimeout(resolve, ms))
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 async function handleGenerate() {
+  if (!canGenerate.value) return
+
   isGenerating.value = true
   progress.value = 0
   error.value = ''
-  audioUrl.value = ''
-  lyricsText.value = ''
 
   try {
     const { data } = await lyriaApi.generate({
-      song_name: internalValue.value.song_name || '',
-      model: internalValue.value.model || 'lyria-3-pro',
-      output_format: internalValue.value.output_format || 'MP3',
-      prompt: internalValue.value.prompt,
+      song_name: current.value.song_name || '',
+      model: current.value.model || 'lyria-3-pro',
+      output_format: current.value.output_format || 'MP3',
+      prompt: current.value.prompt,
     })
 
-    jobId.value = data.job_id
+    const jobId = data.job_id
 
-    // 轮询状态
     for (let i = 0; i < 120; i++) {
       await sleep(3000)
-      const { data: status } = await lyriaApi.getStatus(data.job_id)
+      const { data: status } = await lyriaApi.getStatus(jobId)
       progress.value = status.progress || 0
 
       if (status.status === 'completed') {
-        audioUrl.value = status.result?.audio_url || ''
-        lyricsText.value = status.result?.text || ''
+        const resultAudio = status.result?.audio_url || ''
+        const resultText = status.result?.text || ''
         progress.value = 100
+
+        const newVersion: LyriaVersion = {
+          audio_url: resultAudio,
+          text: resultText,
+          created_at: new Date().toISOString(),
+        }
+
+        const next = { ...current.value }
+
+        if (!next.versions) {
+          delete next.audio_url
+          delete next.text
+        }
+
+        next.versions = [...(next.versions || []), newVersion]
+        emit('update:modelValue', next)
         break
       } else if (status.status === 'failed') {
         throw new Error(status.error || '生成失败')
@@ -157,5 +326,42 @@ async function handleGenerate() {
   } finally {
     isGenerating.value = false
   }
+}
+
+function removeVersion(originalIdx: number) {
+  const next = { ...current.value }
+  if (next.versions && Array.isArray(next.versions)) {
+    next.versions = next.versions.filter((_, i) => i !== originalIdx)
+    if (next.versions.length === 0) {
+      delete next.versions
+    }
+    emit('update:modelValue', next)
+  }
+}
+
+/** 保留当前结果，清空编辑区 */
+function keepCurrent() {
+  const next = { ...current.value }
+
+  const session: LyriaSession = {
+    song_name: next.song_name || '',
+    model: next.model || 'lyria-3-pro',
+    output_format: next.output_format || 'MP3',
+    prompt: next.prompt || '',
+    versions: next.versions ? [...next.versions] : [],
+  }
+
+  next.sessions = [...(next.sessions || []), session]
+
+  // 清空当前编辑区
+  next.song_name = ''
+  next.model = 'lyria-3-pro'
+  next.output_format = 'MP3'
+  next.prompt = ''
+  delete next.versions
+  delete next.audio_url
+  delete next.text
+
+  emit('update:modelValue', next)
 }
 </script>

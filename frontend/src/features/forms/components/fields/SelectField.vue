@@ -10,7 +10,7 @@
       @change="$emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
       :required="required"
       :disabled="disabled"
-      class="input"
+      class="dy-select dy-select-bordered dy-select-sm w-full"
     >
       <option value="" disabled>{{ placeholder || '请选择' }}</option>
       <option v-for="opt in options" :key="opt" :value="opt">{{ opt }}</option>

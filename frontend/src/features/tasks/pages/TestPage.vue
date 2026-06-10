@@ -27,7 +27,7 @@
       <div v-if="presetMedia">
         <div class="text-sm font-medium mb-2">🎯 参考媒体</div>
         <video v-if="presetMedia.type?.startsWith('video/')" :src="fullUrl(presetMedia.url)" controls class="w-full max-h-64 rounded" />
-        <audio v-else-if="presetMedia.type?.startsWith('audio/')" :src="fullUrl(presetMedia.url)" controls class="w-full" />
+        <AudioWaveform v-else-if="presetMedia.type?.startsWith('audio/')" :url="fullUrl(presetMedia.url)" class="w-full" />
       </div>
 
       <DynamicForm v-if="fields.length" :fields="fields" v-model="formData" />
@@ -37,11 +37,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import DynamicForm, { type FormFieldConfig } from '@/features/forms/components/DynamicForm.vue'
 import LoadingButton from '@/shared/ui/LoadingButton.vue'
 import SkeletonCard from '@/shared/ui/SkeletonCard.vue'
+import AudioWaveform from '@/shared/ui/AudioWaveform.vue'
 import { taskApi, submissionApi } from '@/api'
 import type { TestTask, Submission } from '@/types'
 
@@ -108,9 +109,18 @@ watch(formData, () => {
   }, 2000)
 }, { deep: true })
 
+onUnmounted(() => {
+  if (autoSaveTimer) clearTimeout(autoSaveTimer)
+  saving.value = false
+})
+
 async function saveDraft(silent = false): Promise<boolean> {
   if (!taskId.value) return false
   saving.value = true
+  const timeout = setTimeout(() => {
+    saving.value = false
+    if (!silent) alert('保存超时，请检查网络后重试')
+  }, 30000)
   try {
     const payload = {
       task_id: taskId.value,
@@ -154,6 +164,7 @@ async function saveDraft(silent = false): Promise<boolean> {
     if (!silent) alert(msg)
     return false
   } finally {
+    clearTimeout(timeout)
     saving.value = false
   }
 }
