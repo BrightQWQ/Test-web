@@ -15,7 +15,7 @@
     </ul>
 
     <div class="login-box">
-      <img src="/logo.png" alt="Shawfee" class="h-24 mx-auto mb-4" />
+      <Logo size="xl" class="mx-auto mb-4" />
       <form @submit.prevent="handleSubmit">
         <div class="user-box">
           <input v-model="form.email" type="email" required />
@@ -41,6 +41,7 @@ import { reactive, ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { gsap } from 'gsap'
 import { useAuthStore } from '@/features/auth/store'
+import Logo from '@/shared/ui/Logo.vue'
 
 const router = useRouter()
 const auth = useAuthStore()

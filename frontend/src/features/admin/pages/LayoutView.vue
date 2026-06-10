@@ -2,7 +2,7 @@
   <div class="min-h-screen flex">
     <aside class="w-64 bg-surface border-r border-slate-100 flex flex-col">
       <div class="px-6 py-4 border-b border-slate-100">
-        <img src="/logo.png" alt="Shawfee" class="h-16" />
+        <Logo size="lg" />
       </div>
       <nav class="flex-1 p-4 space-y-1">
         <router-link to="/admin/templates" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path.includes('/templates') ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
@@ -53,6 +53,7 @@
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import ToastContainer from '@/shared/ui/ToastContainer.vue'
+import Logo from '@/shared/ui/Logo.vue'
 import { useSocket } from '@/shared/composables/useSocket'
 import { useToast } from '@/shared/composables/useToast'
 import { useTheme } from '@/shared/composables/useTheme'

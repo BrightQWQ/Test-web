@@ -2,7 +2,7 @@
   <div class="min-h-screen">
     <header class="bg-surface border-b border-slate-100 px-6 py-4 flex items-center justify-between">
       <div class="flex items-center gap-6">
-        <img src="/logo.png" alt="Shawfee" class="h-16" />
+        <Logo size="lg" />
         <nav class="flex gap-4">
           <router-link to="/dashboard" class="text-sm hover:text-primary" :class="$route.path === '/dashboard' ? 'text-primary font-medium' : 'text-text-secondary'">
             看板
@@ -33,6 +33,7 @@
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import ToastContainer from '@/shared/ui/ToastContainer.vue'
+import Logo from '@/shared/ui/Logo.vue'
 import { useSocket } from '@/shared/composables/useSocket'
 import { useToast } from '@/shared/composables/useToast'
 
