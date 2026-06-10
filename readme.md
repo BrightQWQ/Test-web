@@ -4,6 +4,36 @@ AI 驱动的测试任务管理平台。管理员通过可视化表单设计器�
 
 ---
 
+## 最近更新 (2025-06-10)
+
+### AI 字段支持手动关联同表单媒体
+- **GeminiField**：新增"关联媒体"选择区，可手动勾选同表单中的 `video` / `file` / `audio` / `video_editor` 字段作为附件发送给 AI 分析。选择状态持久化到 `formData[fieldKey + '_media']`，保存草稿后刷新不丢失。
+- **QwenField**：新增 `fieldKey` prop，引用选择状态从内存 Set 改为持久化到 `formData[fieldKey + '_refs']`；扩展可引用字段类型，增加 `file` 和 `video_editor` 支持。
+
+### Logo 组件化
+- 新建 `frontend/src/shared/ui/Logo.vue` 统一 Logo 展示
+- 悬停动效：上浮 4px + 轻微放大 1.03，弹性缓动过渡
+- `size` prop 控制高度：`sm(10)` / `md(12)` / `lg(16, 默认)` / `xl(24)`
+- 替换新 Logo 图片
+
+### Gemini 视频分析方案验证
+- 确认后端中转站模式已就位：`call_gemini()` 通过 `client.files.upload()` 将本地视频上传至 Gemini File API
+- 轮询等待 `PROCESSING → ACTIVE` 已实现（最多 120 秒）
+- FFmpeg 压缩（480p/2fps/单声道）已标准化视频格式
+- 待优化：数据库缓存 File URI，避免同一视频重复上传
+
+### 此前已完成
+- **WaveSurfer.js 音频波形播放器**：支持播放/暂停、时间显示、错误处理
+- **Lyria 字段多会话保留**：支持多版本生成、会话保留、歌词折叠、删除版本
+- **DaisyUI 接入**：Tailwind 插件形式引入，prefix `dy-` 避免样式冲突
+- **WebSocket 增强**：自动重连策略、暴露 `socketStatus` / `socketError` 状态
+- **前端动效完善**：GSAP 删除动画、主题色过渡、打字机效果、骨架屏
+- **前端架构重构**：Feature-based 目录结构
+
+---
+
+---
+
 ## 功能特性
 
 - **可视化表单设计器**：三栏布局（字段库 + 画布 + 属性面板），实时预览，支持 13 种字段类型
