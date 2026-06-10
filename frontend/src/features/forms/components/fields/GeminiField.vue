@@ -35,11 +35,41 @@
           <span>不关联</span>
         </label>
       </div>
+
+      <!-- 关联媒体选择：列出同表单所有媒体字段，可多选 -->
+      <div v-if="allMediaFields.length > 0" class="flex flex-wrap items-center gap-1.5 mt-2">
+        <span class="text-xs text-text-secondary mr-1">关联媒体：</span>
+        <label
+          v-for="mediaField in allMediaFields"
+          :key="mediaField.key"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs cursor-pointer transition-colors select-none"
+          :class="selectedMediaKeys.includes(mediaField.key) ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 text-text-secondary hover:border-primary/50'"
+        >
+          <input
+            type="checkbox"
+            :checked="selectedMediaKeys.includes(mediaField.key)"
+            @change="toggleMediaKey(mediaField.key)"
+            class="hidden"
+          />
+          <span class="truncate max-w-[100px]">{{ mediaField.label }}</span>
+        </label>
+      </div>
     </div>
 
-    <!-- 手动上传附件列表：显示已上传的附件，点击 × 删除单个附件 -->
-    <div v-if="manualAttachments.length > 0" class="px-4 py-2 border-b border-slate-100">
+    <!-- 附件列表：关联媒体 + 手动上传 -->
+    <div v-if="allAttachments.length > 0" class="px-4 py-2 border-b border-slate-100">
       <div class="flex flex-wrap gap-2">
+        <!-- 关联媒体 -->
+        <div
+          v-for="(file, idx) in linkedAttachments"
+          :key="'linked-' + idx"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-accent bg-accent/5 text-accent text-xs"
+        >
+          <span>{{ fileIcon(file.type) }}</span>
+          <span class="truncate max-w-[120px]">{{ file.label }}</span>
+          <button type="button" class="hover:text-red-500 ml-0.5" @click="toggleMediaKey(file.fieldKey)">×</button>
+        </div>
+        <!-- 手动上传 -->
         <div
           v-for="(file, idx) in manualAttachments"
           :key="idx"
@@ -281,10 +311,68 @@ const activePromptLabel = computed(() => {
   return promptField ? promptField.label : ''
 })
 
-/** 所有附件 = 手动上传 */
-const allAttachments = computed(() => {
-  return manualAttachments.value.map((f) => ({ url: chat.fullUrl(f.url), type: f.type }))
+/** 同表单中所有媒体类型字段（视频/文件/音频/视频编辑器） */
+const allMediaFields = computed(() => {
+  return (props.fields || []).filter((f) =>
+    ['video', 'file', 'audio', 'video_editor'].includes(f.type)
+  )
 })
+
+/** 当前选中的媒体字段 keys，保存于 formData[fieldKey + '_media'] */
+const selectedMediaKeys = computed({
+  get: () => {
+    const val = props.formData?.[props.fieldKey + '_media']
+    return Array.isArray(val) ? val : []
+  },
+  set: (val) => {
+    if (props.formData && props.fieldKey) {
+      props.formData[props.fieldKey + '_media'] = val
+    }
+  },
+})
+
+/** 关联字段提取的附件 */
+const linkedAttachments = computed(() => {
+  const result: { url: string; type: string; label: string; fieldKey: string }[] = []
+  for (const key of selectedMediaKeys.value) {
+    const val = props.formData?.[key]
+    if (!val) continue
+    const field = props.fields?.find((f) => f.key === key)
+    const label = field?.label || key
+    if (val.url && val.type) {
+      result.push({ url: chat.fullUrl(val.url), type: val.type, label, fieldKey: key })
+    } else if (val.video?.url && val.video?.type) {
+      result.push({ url: chat.fullUrl(val.video.url), type: val.video.type, label, fieldKey: key })
+    }
+  }
+  return result
+})
+
+/** 所有附件 = 关联媒体 + 手动上传 */
+const allAttachments = computed(() => {
+  const linked = linkedAttachments.value.map((f) => ({ url: f.url, type: f.type }))
+  const manual = manualAttachments.value.map((f) => ({ url: chat.fullUrl(f.url), type: f.type }))
+  return [...linked, ...manual]
+})
+
+function toggleMediaKey(key: string) {
+  const current = [...selectedMediaKeys.value]
+  const idx = current.indexOf(key)
+  if (idx >= 0) {
+    current.splice(idx, 1)
+  } else {
+    current.push(key)
+  }
+  selectedMediaKeys.value = current
+}
+
+function fileIcon(type: string): string {
+  if (!type) return '📎'
+  if (type.startsWith('image/')) return '🖼️'
+  if (type.startsWith('video/')) return '🎬'
+  if (type.startsWith('audio/')) return '🔊'
+  return '📎'
+}
 
 const onEnter = chat.handleEnter(callGemini)
 

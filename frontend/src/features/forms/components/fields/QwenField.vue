@@ -161,6 +161,7 @@ const props = defineProps<{
   disabled?: boolean
   formData?: Record<string, any>
   fields?: FormFieldConfig[]
+  fieldKey?: string
 }>()
 
 const emit = defineEmits<{
@@ -176,14 +177,13 @@ const prompt = ref(props.modelValue?.prompt || '')
 const resultContent = ref(props.modelValue?.response || '')
 const displayResponse = ref(props.modelValue?.response || '')
 const modelName = ref(props.modelValue?.model || '')
-const selectedRefs = ref<Set<string>>(new Set())
 
 onMounted(() => {
   // 已有内容直接显示，不重新打字
   displayResponse.value = resultContent.value
 })
 
-// 从同表单其他字段中提取可引用的文件
+// 从同表单其他字段中提取可引用的媒体
 const referencableFiles = computed((): ReferencableFile[] => {
   const files: ReferencableFile[] = []
   if (!props.formData || !props.fields) return files
@@ -193,13 +193,23 @@ const referencableFiles = computed((): ReferencableFile[] => {
     const value = props.formData[field.key]
     if (!value) continue
 
-    if ((field.type === 'audio' || field.type === 'video') && value.url) {
+    if ((field.type === 'audio' || field.type === 'video' || field.type === 'file') && value.url) {
       files.push({
         key: field.key,
         name: value.filename || field.label,
         url: value.url,
         type: value.type || field.type,
-        icon: field.type === 'audio' ? '🎵' : '🎬',
+        icon: value.type?.startsWith('audio') ? '🔊' : value.type?.startsWith('video') ? '🎬' : value.type?.startsWith('image') ? '🖼️' : '📎',
+      })
+    }
+
+    if (field.type === 'video_editor' && value.video?.url) {
+      files.push({
+        key: field.key,
+        name: value.video.filename || field.label,
+        url: value.video.url,
+        type: value.video.type || 'video/mp4',
+        icon: '🎬',
       })
     }
 
@@ -209,11 +219,24 @@ const referencableFiles = computed((): ReferencableFile[] => {
         name: value.filename || field.label,
         url: value.url,
         type: value.type || 'video',
-        icon: value.type?.startsWith('audio') ? '🎵' : value.type?.startsWith('video') ? '🎬' : '🖼️',
+        icon: value.type?.startsWith('audio') ? '🔊' : value.type?.startsWith('video') ? '🎬' : '🖼️',
       })
     }
   }
   return files
+})
+
+/** 当前选中的引用字段 keys，保存于 formData[fieldKey + '_refs'] */
+const selectedRefs = computed({
+  get: () => {
+    const val = props.formData?.[props.fieldKey + '_refs']
+    return new Set(Array.isArray(val) ? val : [])
+  },
+  set: (val: Set<string>) => {
+    if (props.formData && props.fieldKey) {
+      props.formData[props.fieldKey + '_refs'] = Array.from(val)
+    }
+  },
 })
 
 // 所有附件 = 手动上传 + 引用的表单文件
