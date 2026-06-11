@@ -10,19 +10,21 @@
       </div>
 
       <div class="space-y-4 min-w-0">
-        <div class="grid grid-cols-2 gap-3 text-sm">
-          <div><span class="text-text-secondary">用户：</span>{{ submission.user?.name || submission.user_id }}</div>
-          <div><span class="text-text-secondary">任务ID：</span>{{ submission.task_id }}</div>
-          <div><span class="text-text-secondary">状态：</span>{{ submission.status }}</div>
-          <div><span class="text-text-secondary">提交时间：</span>{{ formatDate(submission.created_at) }}</div>
+        <div class="bg-slate-50 rounded-xl p-4">
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div><span class="text-text-secondary">用户：</span><span class="font-medium">{{ submission.user?.name || submission.user_id }}</span></div>
+            <div><span class="text-text-secondary">任务ID：</span><span class="font-medium">{{ submission.task_id }}</span></div>
+            <div><span class="text-text-secondary">状态：</span><span class="font-medium">{{ submission.status === 'submitted' ? '已提交' : '草稿' }}</span></div>
+            <div><span class="text-text-secondary">提交时间：</span><span class="font-medium">{{ formatDate(submission.created_at) }}</span></div>
+          </div>
         </div>
 
         <!-- 表单数据 -->
         <div v-if="submission.data && Object.keys(submission.data).length">
-          <h4 class="font-medium mb-2 text-sm">表单内容</h4>
-          <div class="space-y-3">
-            <div v-for="(value, key) in submission.data" :key="key" class="bg-slate-50 p-3 rounded">
-              <div class="text-xs text-text-secondary mb-2">{{ key }}</div>
+          <h4 class="font-semibold text-sm mb-3">表单内容</h4>
+          <div class="space-y-4">
+            <div v-for="(value, key) in submission.data" :key="key" class="bg-slate-50 p-4 rounded-xl">
+              <div class="text-sm font-semibold text-text-primary mb-3">{{ key }}</div>
               <FieldValueRenderer :value="value" />
             </div>
           </div>
@@ -30,7 +32,7 @@
 
         <!-- 独立上传文件（向后兼容） -->
         <div v-if="submission.files?.length">
-          <h4 class="font-medium mb-2 text-sm">附件</h4>
+          <h4 class="font-semibold text-sm mb-3">附件</h4>
           <div class="space-y-2">
             <div v-for="f in submission.files" :key="f.id" class="flex items-center gap-3 bg-slate-50 p-3 rounded">
               <span class="text-lg">{{ fileIcon(f.type) }}</span>

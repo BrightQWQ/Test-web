@@ -7,9 +7,9 @@
         <span class="text-sm break-all min-w-0">{{ value.filename || value.url?.split('/').pop() }}</span>
         <a :href="value.url" target="_blank" class="text-xs text-primary hover:underline shrink-0">下载</a>
       </div>
-      <video v-if="value.type?.startsWith('video/')" :src="fullUrl(value.url)" controls class="w-full max-h-64 rounded" />
+      <video v-if="value.type?.startsWith('video/')" :src="fullUrl(value.url)" controls class="w-full max-h-[400px] rounded mx-auto" />
       <AudioWaveform v-else-if="value.type?.startsWith('audio/')" :url="fullUrl(value.url)" class="w-full" />
-      <img v-else-if="value.type?.startsWith('image/')" :src="fullUrl(value.url)" class="max-h-48 rounded object-contain max-w-full" />
+      <img v-else-if="value.type?.startsWith('image/')" :src="fullUrl(value.url)" class="max-h-[400px] rounded object-contain max-w-full mx-auto" />
     </div>
 
     <!-- 视频剪辑 -->
@@ -19,7 +19,7 @@
         <span class="text-sm break-all min-w-0">{{ value.video?.filename || value.video?.url?.split('/').pop() }}</span>
         <a :href="value.video?.url" target="_blank" class="text-xs text-primary hover:underline shrink-0">下载</a>
       </div>
-      <video v-if="value.video?.type?.startsWith('video/')" :src="fullUrl(value.video?.url)" controls class="w-full max-h-64 rounded" />
+      <video v-if="value.video?.type?.startsWith('video/')" :src="fullUrl(value.video?.url)" controls class="w-full max-h-[400px] rounded mx-auto" />
       <div v-if="value.segments?.length" class="text-xs text-text-secondary">
         片段：{{ value.segments.map((s: any) => formatTime(s.start) + '-' + formatTime(s.end)).join(', ') }}
       </div>

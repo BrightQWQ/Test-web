@@ -4,25 +4,29 @@ AI 驱动的测试任务管理平台。管理员通过可视化表单设计器�
 
 ---
 
-## 最近更新 (2025-06-10)
+## 最近更新 (2026-06-11)
 
-### AI 字段支持手动关联同表单媒体
-- **GeminiField**：新增"关联媒体"选择区，可手动勾选同表单中的 `video` / `file` / `audio` / `video_editor` 字段作为附件发送给 AI 分析。选择状态持久化到 `formData[fieldKey + '_media']`，保存草稿后刷新不丢失。
-- **QwenField**：新增 `fieldKey` prop，引用选择状态从内存 Set 改为持久化到 `formData[fieldKey + '_refs']`；扩展可引用字段类型，增加 `file` 和 `video_editor` 支持。
+### 管理端 UI 全面优化
+- **表格类页面**（任务/人员/分区）：行 hover 高亮；状态/角色标签改为带背景色的药丸 badge；操作列平铺文字改为 icon 按钮组（hover tooltip），删除按钮低调化。
+- **模板管理卡片**：消灭"暂无描述"占位符（无描述时卡片自适应收缩）；版本号 badge 加 `border` 提升质感；操作区 icon 化并底部固定。
+- **测试结果看板**：去掉卡片内字段预览（只保留任务名+提交人+状态+时间）；状态标签改为中文 badge（已提交/草稿）；操作 icon 化。
+- **详情弹窗**：元数据四格用 `bg-slate-50 rounded-xl` 隔离；表单/附件标题加粗；视频/图片限高 `max-h-[400px]` 并居中；字段区块标题加粗并圆角化。
 
-### Logo 组件化
-- 新建 `frontend/src/shared/ui/Logo.vue` 统一 Logo 展示
-- 悬停动效：上浮 4px + 轻微放大 1.03，弹性缓动过渡
-- `size` prop 控制高度：`sm(10)` / `md(12)` / `lg(16, 默认)` / `xl(24)`
-- 替换新 Logo 图片
+### 测试端任务大厅重构
+- **分区标题重塑**：移除彩色竖条，标题加大加粗（`text-xl font-semibold`），数量改为药丸 badge。
+- **信息减负**：卡片内去掉与分区标题重复的模板名称标签。
+- **分区折叠**：每个分区标题右侧新增 toggle 按钮，支持收起/展开。
+- **侧边电梯导航**：`lg` 断点以上显示右侧固定圆点导航，hover 显示分区名，点击平滑滚动。
 
-### Gemini 视频分析方案验证
-- 确认后端中转站模式已就位：`call_gemini()` 通过 `client.files.upload()` 将本地视频上传至 Gemini File API
-- 轮询等待 `PROCESSING → ACTIVE` 已实现（最多 120 秒）
-- FFmpeg 压缩（480p/2fps/单声道）已标准化视频格式
-- 待优化：数据库缓存 File URI，避免同一视频重复上传
+### 统一日志系统
+- **后端**：Python `logging` 多路输出（彩色控制台 + 按天滚动文件保留 14 天），FastAPI lifespan 初始化，全局异常 handler 捕获未处理异常。
+- **前端**：`WebLogger` 三通道（console + 内存环形缓冲区 500 行 + 后端批量上报），`window.onerror` / `onunhandledrejection` / Vue `errorHandler` 全局捕获，`sendBeacon` 页面关闭兜底。
+- **后端接收**：`/api/logs/batch` 接收前端日志，自动处理 LogRecord 保留字段冲突（`ctx_` 前缀）。
 
 ### 此前已完成
+- **AI 字段支持手动关联同表单媒体**：GeminiField / QwenField 支持引用同表单其他媒体字段，选择状态持久化。
+- **Logo 组件化**：统一 Logo 展示 + 悬停动效 + 尺寸控制。
+- **Gemini 视频分析方案验证**：中转站模式、轮询等待、FFmpeg 压缩标准化。
 - **WaveSurfer.js 音频波形播放器**：支持播放/暂停、时间显示、错误处理
 - **Lyria 字段多会话保留**：支持多版本生成、会话保留、歌词折叠、删除版本
 - **DaisyUI 接入**：Tailwind 插件形式引入，prefix `dy-` 避免样式冲突
@@ -94,18 +98,22 @@ AI 驱动的测试任务管理平台。管理员通过可视化表单设计器�
 │   │   │   ├── zones.py         # 分区 CRUD
 │   │   │   ├── submissions.py   # 提交记录 CRUD + 文件移动 + 字段同步
 │   │   │   ├── upload.py        # 文件上传
+│   │   │   ├── logs.py          # 接收前端日志批量上报
 │   │   │   ├── ai.py            # Qwen AI 生成
 │   │   │   ├── gemini.py        # Gemini AI 生成
 │   │   │   ├── lyria.py         # Lyria 音乐生成
 │   │   │   ├── stats.py         # 数据看板统计
 │   │   │   └── users.py         # 人员管理
 │   │   ├── models/models.py     # SQLAlchemy ORM 模型（User/Template/Zone/Task/Submission/File/FieldValue/AuditLog）
-│   │   ├── schemas/schemas.py   # Pydantic 请求/响应模型
+│   │   ├── schemas/             # Pydantic 请求/响应模型
+│   │   │   ├── schemas.py       # 主 schema 集合
+│   │   │   └── log.py           # 日志上报 schema
 │   │   ├── core/
 │   │   │   ├── config.py        # 应用配置（Pydantic Settings，自动读取 .env）
 │   │   │   ├── database.py      # SQLAlchemy async engine + session
 │   │   │   ├── security.py      # JWT + bcrypt 密码哈希
-│   │   │   └── socket.py        # Socket.io 实例 + 广播封装
+│   │   │   ├── socket.py        # Socket.io 实例 + 广播封装
+│   │   │   └── logging.py       # 多路日志（彩色控制台 + 按天滚动文件）
 │   │   ├── services/
 │   │   │   ├── ai_service.py    # AI 任务状态管理 + Qwen/Gemini 调用封装
 │   │   │   ├── ai_queue.py      # AI 生成排队系统（asyncio Queue + Semaphore）
@@ -149,6 +157,9 @@ AI 驱动的测试任务管理平台。管理员通过可视化表单设计器�
 │   │   │   ├── template.ts      # 模板数据
 │   │   │   ├── submission.ts    # 提交数据
 │   │   │   └── zone.ts          # 分区数据
+│   │   ├── shared/
+│   │   │   ├── utils/logger.ts  # WebLogger（console + 内存缓冲 + 后端上报）
+│   │   │   └── components/LogPanel.vue  # 实时日志面板
 │   │   ├── composables/
 │   │   │   ├── useAIChat.ts     # AI 对话状态管理
 │   │   │   ├── useSocket.ts     # Socket.io 封装
@@ -472,6 +483,7 @@ router.beforeEach:
 | `/api/stats/dashboard` | GET | 数据看板统计 | 登录用户 |
 | `/api/users` | GET/POST | 人员列表 / 创建 | Admin |
 | `/api/users/{id}` | DELETE | 删除用户 | 仅超级管理员（ID=1） |
+| `/api/logs/batch` | POST | 接收前端日志批量上报 | 登录用户 |
 
 ---
 

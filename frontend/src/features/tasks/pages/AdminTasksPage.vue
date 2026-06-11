@@ -17,38 +17,54 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="task in taskStore.tasks" :key="task.id" :data-id="task.id" class="border-t border-slate-100">
+          <tr v-for="task in taskStore.tasks" :key="task.id" :data-id="task.id" class="border-t border-slate-100 hover:bg-slate-50 transition-colors">
             <td class="px-4 py-3">{{ task.title }}</td>
             <td class="px-4 py-3">
               <span v-if="task.zone" class="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary">{{ task.zone.name }}</span>
               <span v-else class="text-xs text-text-secondary">-</span>
             </td>
             <td class="px-4 py-3">
-              <span class="text-xs px-2 py-0.5 rounded" :class="statusClass(task.status)">{{ statusLabel(task.status) }}</span>
+              <span class="text-xs font-medium px-2 py-0.5 rounded" :class="statusClass(task.status)">{{ statusLabel(task.status) }}</span>
             </td>
             <td class="px-4 py-3">
-              <span class="text-xs px-2 py-0.5 rounded" :class="task.repeatable ? 'bg-warm/10 text-warm' : 'bg-slate-100 text-text-secondary'">
+              <span class="text-xs font-medium px-2 py-0.5 rounded" :class="task.repeatable ? 'bg-warm/10 text-warm' : 'bg-slate-100 text-text-secondary'">
                 {{ task.repeatable ? '可重复' : '单次' }}
               </span>
             </td>
             <td class="px-4 py-3 text-text-secondary">{{ formatDate(task.created_at) }}</td>
-            <td class="px-4 py-3 text-right space-x-2">
-              <button
-                v-if="task.status === 'draft'"
-                @click="publishTask(task.id)"
-                class="text-accent hover:underline text-xs"
-              >
-                发布
-              </button>
-              <button
-                v-if="task.status === 'published'"
-                @click="closeTask(task.id)"
-                class="text-text-secondary hover:underline text-xs"
-              >
-                关闭
-              </button>
-              <router-link :to="`/admin/tasks/${task.id}/submissions`" class="text-primary hover:underline text-xs">查看结果</router-link>
-              <button @click="deleteTask(task.id)" class="text-red-500 hover:underline text-xs">删除</button>
+            <td class="px-4 py-3 text-right">
+              <div class="flex items-center justify-end gap-1">
+                <button
+                  v-if="task.status === 'draft'"
+                  @click="publishTask(task.id)"
+                  class="p-1.5 rounded-lg text-text-secondary hover:text-accent hover:bg-accent/5 transition-colors"
+                  title="发布"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </button>
+                <button
+                  v-if="task.status === 'published'"
+                  @click="closeTask(task.id)"
+                  class="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-slate-100 transition-colors"
+                  title="关闭"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </button>
+                <router-link
+                  :to="`/admin/tasks/${task.id}/submissions`"
+                  class="p-1.5 rounded-lg text-text-secondary hover:text-primary hover:bg-primary/5 transition-colors"
+                  title="查看结果"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                </router-link>
+                <button
+                  @click="deleteTask(task.id)"
+                  class="p-1.5 rounded-lg text-text-secondary hover:text-red-500 hover:bg-red-50 transition-colors"
+                  title="删除"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
             </td>
           </tr>
         </tbody>

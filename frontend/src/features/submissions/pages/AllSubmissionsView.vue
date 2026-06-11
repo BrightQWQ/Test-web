@@ -36,33 +36,33 @@
             @click="openDetail(s)"
           >
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-medium text-text-secondary">{{ taskNameById[s.task_id] || s.task_id }}</span>
+              <span class="text-xs font-medium text-text-secondary truncate pr-2">{{ taskNameById[s.task_id] || s.task_id }}</span>
               <span
-                class="text-xs px-1.5 py-0.5 rounded"
-                :class="s.status === 'submitted' ? 'bg-accent/10 text-accent' : 'bg-primary/10 text-primary'"
+                class="text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0"
+                :class="s.status === 'submitted' ? 'bg-accent/10 text-accent' : 'bg-slate-100 text-text-secondary'"
               >
-                {{ s.status }}
+                {{ s.status === 'submitted' ? '已提交' : '草稿' }}
               </span>
             </div>
             <div class="text-sm font-medium mb-1">{{ s.user?.name || s.user_id }}</div>
             <div class="text-xs text-text-secondary">{{ formatDate(s.created_at) }}</div>
 
-            <!-- 快捷预览：展示表单数据前3个字段 -->
-            <div v-if="s.data && Object.keys(s.data).length" class="mt-2 space-y-1">
-              <div
-                v-for="key in Object.keys(s.data).slice(0, 3)"
-                :key="key"
-                class="text-xs truncate"
+            <div class="mt-2 flex items-center justify-end gap-1">
+              <button
+                @click.stop="openDetail(s)"
+                class="p-1.5 rounded-lg text-text-secondary hover:text-primary hover:bg-primary/5 transition-colors"
+                title="查看"
               >
-                <span class="text-text-secondary">{{ key }}:</span>
-                <span class="ml-1">{{ formatPreviewValue(s.data[key]) }}</span>
-              </div>
-              <div v-if="Object.keys(s.data).length > 3" class="text-xs text-text-secondary">+{{ Object.keys(s.data).length - 3 }} 个字段</div>
-            </div>
-
-            <div class="mt-2 flex items-center justify-end gap-2">
-              <button @click.stop="openDetail(s)" class="text-xs text-primary hover:underline">查看</button>
-              <button v-if="authStore.user" @click.stop="removeSubmission(s.id)" class="text-xs text-red-500 hover:underline">删除</button>
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              </button>
+              <button
+                v-if="authStore.user"
+                @click.stop="removeSubmission(s.id)"
+                class="p-1.5 rounded-lg text-text-secondary hover:text-red-500 hover:bg-red-50 transition-colors"
+                title="删除"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
             </div>
           </div>
         </div>

@@ -29,22 +29,37 @@ body {
 }
 
 .btn-primary {
-  @apply bg-primary text-white px-4 py-2 rounded-lg transition-colors;
+  @apply bg-primary text-white px-4 py-2 rounded-xl transition-colors;
 }
 .btn-primary:hover {
-  filter: brightness(0.85);
+  filter: brightness(0.92);
 }
 
 .btn-accent {
-  @apply bg-accent text-white px-4 py-2 rounded-lg hover:bg-emerald-500 transition-colors;
+  @apply bg-accent text-white px-4 py-2 rounded-xl hover:bg-emerald-500 transition-colors;
 }
 
 .btn-warm {
-  @apply bg-warm text-white px-4 py-2 rounded-lg hover:bg-orange-500 transition-colors;
+  @apply bg-warm text-white px-4 py-2 rounded-xl hover:bg-orange-500 transition-colors;
+}
+
+.btn-ghost-warm {
+  @apply border border-warm text-warm bg-transparent px-4 py-2 rounded-xl transition-colors;
+}
+.btn-ghost-warm:hover {
+  @apply bg-warm/5;
 }
 
 .card {
-  @apply bg-surface rounded-xl shadow-sm border border-slate-100 p-6;
+  @apply bg-surface rounded-2xl border border-slate-100 p-6;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.04);
+}
+.card-hover {
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.card-hover:hover {
+  box-shadow: 0 4px 20px 0 rgba(0, 0, 0, 0.08);
+  transform: translateY(-1px);
 }
 
 .input {

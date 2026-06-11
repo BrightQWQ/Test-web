@@ -7,6 +7,27 @@ router = APIRouter()
 
 logger = logging.getLogger("frontend")
 
+# Python LogRecord 保留属性，不能出现在 extra 中
+_RESERVED = frozenset(
+    "name msg args levelname levelno pathname filename module lineno "
+    "funcName created msecs relativepathname thread threadName "
+    "process processName exc_info exc_text stack_info lineno".split()
+)
+
+
+def _safe_extra(context: dict | None, error: dict | None) -> dict:
+    """构建安全的 extra 字典，避免与 LogRecord 保留属性冲突。"""
+    result: dict = {}
+    for key, value in (context or {}).items():
+        # 冲突键加前缀
+        safe_key = f"ctx_{key}" if key in _RESERVED else key
+        result[safe_key] = value
+    if error:
+        result["error_name"] = error.get("name")
+        result["error_message"] = error.get("message")
+        result["error_stack"] = error.get("stack")
+    return result
+
 
 @router.post("/batch")
 async def receive_logs(data: LogBatch):
@@ -14,11 +35,7 @@ async def receive_logs(data: LogBatch):
     for entry in data.batch:
         level = entry.level.upper()
         msg = f"[前端] {entry.message}"
-        extra = entry.context or {}
-        if entry.error:
-            extra["error_name"] = entry.error.get("name")
-            extra["error_message"] = entry.error.get("message")
-            extra["stack"] = entry.error.get("stack")
+        extra = _safe_extra(entry.context, entry.error)
 
         if level == "DEBUG":
             logger.debug(msg, extra=extra)
