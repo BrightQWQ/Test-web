@@ -1,3 +1,4 @@
+import logging
 import os
 import re
 import shutil
@@ -7,6 +8,8 @@ import uuid
 from typing import List, Optional
 
 from app.core.config import settings
+
+logger = logging.getLogger("video")
 
 
 def get_ffmpeg_path() -> Optional[str]:
@@ -28,10 +31,10 @@ def _run_ffmpeg(cmd: List[str]) -> bool:
         result = subprocess.run(cmd, capture_output=True, timeout=300)
         stderr = result.stderr.decode("utf-8", errors="replace") if result.stderr else ""
         if result.returncode != 0:
-            print(f"[FFmpeg 错误] {stderr}")
+            logger.error("FFmpeg 错误", extra={"stderr": stderr})
         return result.returncode == 0
     except Exception as e:
-        print(f"[FFmpeg 异常] {e}")
+        logger.error("FFmpeg 异常", exc_info=True)
         return False
 
 
@@ -97,8 +100,8 @@ def concat_segments(segment_paths: List[str], output_path: str) -> bool:
         f.write(list_content)
         list_file = f.name
 
-    print(f"[concat] list_file={list_file}")
-    print(f"[concat] content=\n{list_content}")
+    logger.debug(f"concat list_file={list_file}")
+    logger.debug(f"concat content=\n{list_content}")
 
     try:
         cmd = [
@@ -110,7 +113,7 @@ def concat_segments(segment_paths: List[str], output_path: str) -> bool:
             output_path,
         ]
         success = _run_ffmpeg(cmd)
-        print(f"[concat] success={success}, output exists={os.path.exists(output_path)}")
+        logger.debug(f"concat success={success}, output exists={os.path.exists(output_path)}")
         return success and os.path.exists(output_path)
     finally:
         if os.path.exists(list_file):
@@ -248,37 +251,37 @@ def process_video_editor(value: dict, submission_id: int, zone_name: str = "", p
 
     # 1. 裁剪每个 segment
     temp_segments: List[str] = []
-    print(f"[video_editor] 开始处理 {len(segments)} 个片段")
+    logger.info(f"开始处理 {len(segments)} 个片段")
     for i, seg in enumerate(segments):
         start = seg.get("start", 0) if isinstance(seg, dict) else 0
         end = seg.get("end", 0) if isinstance(seg, dict) else 0
-        print(f"[video_editor] 片段 {i}: start={start}, end={end}")
+        logger.debug(f"片段 {i}: start={start}, end={end}")
 
         # end=0 且是单一片段（无裁剪需求但需音频处理）
         if end == 0 and len(segments) == 1 and audio_mode == "keep":
-            print(f"[video_editor] 片段 {i} 跳过（单片段无裁剪且 keep）")
+            logger.debug(f"片段 {i} 跳过（单片段无裁剪且 keep）")
             continue
 
         if end <= start:
-            print(f"[video_editor] 片段 {i} 跳过（end <= start）")
+            logger.debug(f"片段 {i} 跳过（end <= start）")
             continue
 
         seg_path = os.path.join(base_dir, f"_seg_{i}_{uuid.uuid4().hex[:8]}.mp4")
         ok = trim_segment(video_path, seg_path, start, end)
-        print(f"[video_editor] 片段 {i} 裁剪结果: {ok}, path={seg_path}")
+        logger.debug(f"片段 {i} 裁剪结果: {ok}, path={seg_path}")
         if ok:
             temp_segments.append(seg_path)
 
-    print(f"[video_editor] 裁剪成功 {len(temp_segments)}/{len(segments)} 个片段")
+    logger.info(f"裁剪成功 {len(temp_segments)}/{len(segments)} 个片段")
 
     # 如果没有裁剪出任何片段，但需要做音频处理，直接把原视频作为输入
     if not temp_segments:
         temp_segments = [video_path]
-        print(f"[video_editor] 无裁剪片段，使用原视频")
+        logger.debug("无裁剪片段，使用原视频")
 
     # 2. 合并（或复制单段）
     merged_path = os.path.join(base_dir, f"_merged_{uuid.uuid4().hex[:8]}.mp4")
-    print(f"[video_editor] 开始合并 {len(temp_segments)} 个片段 -> {merged_path}")
+    logger.info(f"开始合并 {len(temp_segments)} 个片段 -> {merged_path}")
     if not concat_segments(temp_segments, merged_path):
         # 清理临时文件
         for p in temp_segments:
@@ -286,7 +289,7 @@ def process_video_editor(value: dict, submission_id: int, zone_name: str = "", p
                 os.remove(p)
         if os.path.exists(merged_path):
             os.remove(merged_path)
-        print("[video_editor] 合并失败，返回原值")
+        logger.error("合并失败，返回原值")
         return value
 
     # 3. 音频处理
@@ -296,7 +299,7 @@ def process_video_editor(value: dict, submission_id: int, zone_name: str = "", p
     # 使用固定文件名，避免每次保存草稿生成新 URL 导致前端循环自动保存
     output_filename = "edited.mp4"
     output_path = os.path.join(output_dir, output_filename)
-    print(f"[video_editor] 音频处理 mode={audio_mode} -> {output_path}")
+    logger.info(f"音频处理 mode={audio_mode} -> {output_path}")
     if not apply_audio_filter(merged_path, output_path, audio_mode):
         # 清理
         for p in temp_segments:
@@ -304,7 +307,7 @@ def process_video_editor(value: dict, submission_id: int, zone_name: str = "", p
                 os.remove(p)
         if os.path.exists(merged_path):
             os.remove(merged_path)
-        print("[video_editor] 音频处理失败，返回原值")
+        logger.error("音频处理失败，返回原值")
         return value
 
     # 4. 清理临时文件（保留原始视频，防止前端再次提交旧 URL 时找不到文件）

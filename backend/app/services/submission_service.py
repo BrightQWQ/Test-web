@@ -143,7 +143,9 @@ def process_video_editor_fields(
                 processed = process_video_editor(value, submission_id, zone_name, purpose)
                 updated_data[key] = processed
             except Exception as e:
-                print(f"[video_editor 处理失败] key={key}, error={e}")
+                logging.getLogger("submission").error(
+                    "video_editor 处理失败", extra={"key": key, "error": str(e)}
+                )
 
     return updated_data
 

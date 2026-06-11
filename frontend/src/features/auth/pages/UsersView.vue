@@ -86,6 +86,7 @@ import { ref, onMounted } from 'vue'
 import { gsap } from 'gsap'
 import { useAuthStore } from '@/features/auth/store'
 import { userApi } from '@/api'
+import { logger } from '@/shared/utils/logger'
 import { formatDate } from '@/shared/utils/format'
 import type { User } from '@/types'
 import BaseModal from '@/shared/ui/BaseModal.vue'
@@ -123,7 +124,7 @@ async function loadUsers() {
     const { data } = await userApi.list()
     users.value = data
   } catch (err: any) {
-    console.error('加载用户失败', err)
+    logger.error('加载用户失败', err)
   } finally {
     loading.value = false
   }

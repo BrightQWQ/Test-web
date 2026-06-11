@@ -44,6 +44,7 @@ import LoadingButton from '@/shared/ui/LoadingButton.vue'
 import SkeletonCard from '@/shared/ui/SkeletonCard.vue'
 import AudioWaveform from '@/shared/ui/AudioWaveform.vue'
 import { taskApi, submissionApi } from '@/api'
+import { logger } from '@/shared/utils/logger'
 import type { TestTask, Submission } from '@/types'
 
 const route = useRoute()
@@ -101,7 +102,7 @@ watch(formData, () => {
     skipNextAutoSave = false
     return
   }
-  console.log('[TestView] formData changed:', JSON.parse(JSON.stringify(formData.value)))
+  logger.debug('[TestView] formData changed', { formData: JSON.parse(JSON.stringify(formData.value)) })
   autoSaveStatus.value = '待保存...'
   if (autoSaveTimer) clearTimeout(autoSaveTimer)
   autoSaveTimer = setTimeout(() => {

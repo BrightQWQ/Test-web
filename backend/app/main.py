@@ -1,14 +1,17 @@
+import logging
 import socketio
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 import os
 
 from app.core.config import settings
 from app.core.database import engine, Base
+from app.core.logging import setup_logging
 from app.core.socket import sio
-from app.routers import auth, templates, tasks, submissions, upload, ai, stats, users, lyria, zones, gemini
+from app.routers import auth, templates, tasks, submissions, upload, ai, stats, users, lyria, zones, gemini, logs
 from app.services.ai_queue import start_all_workers, stop_all_workers
 from app.utils.seed import seed_users
 
@@ -27,21 +30,33 @@ async def lifespan(app: FastAPI):
     shutdown: 优雅停止 AI Worker。
     """
     # ── Startup ───────────────────────────────────────────────
-    await init_db()
-    from app.core.database import AsyncSessionLocal
-    async with AsyncSessionLocal() as db:
-        await seed_users(db)
+    setup_logging()
+    logger = logging.getLogger("lifespan")
 
-    # 启动所有 AI 生成 Worker（Gemini, Qwen, Lyria）
-    await start_all_workers()
-    print("[lifespan] AI workers started")
+    try:
+        await init_db()
+        from app.core.database import AsyncSessionLocal
+        async with AsyncSessionLocal() as db:
+            await seed_users(db)
+
+        # 启动所有 AI 生成 Worker（Gemini, Qwen, Lyria）
+        await start_all_workers()
+        logger.info("AI workers started")
+    except Exception:
+        logger.exception("启动阶段发生异常")
+        raise
 
     yield  # 应用运行期间
 
     # ── Shutdown ──────────────────────────────────────────────
-    print("[lifespan] Shutting down AI workers...")
-    await stop_all_workers(timeout=30.0)
-    print("[lifespan] AI workers stopped")
+    logger.info("Shutting down AI workers...")
+    try:
+        await stop_all_workers(timeout=30.0)
+        logger.info("AI workers stopped")
+    except Exception:
+        logger.exception("关闭阶段发生异常")
+    finally:
+        logging.shutdown()
 
 
 # FastAPI 应用实例
@@ -76,19 +91,32 @@ app.include_router(users.router, prefix="/api/users", tags=["users"])
 app.include_router(lyria.router, prefix="/api/lyria", tags=["lyria"])
 app.include_router(zones.router, prefix="/api/zones", tags=["zones"])
 app.include_router(gemini.router, prefix="/api/gemini", tags=["gemini"])
+app.include_router(logs.router, prefix="/api/logs", tags=["logs"])
+
+
+# ── 全局异常捕获 ─────────────────────────────────────────────
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    """捕获所有未处理异常并记录。"""
+    logger = logging.getLogger("exception")
+    logger.exception(f"未处理异常: {request.method} {request.url.path}")
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error"},
+    )
 
 
 # Socket.io 连接事件
 @sio.event
 async def connect(sid, environ, auth):
     """客户端连接时触发。"""
-    print(f"Client connected: {sid}")
+    logging.getLogger("socketio").info(f"Client connected: {sid}")
 
 
 @sio.event
 async def disconnect(sid):
     """客户端断开时触发。"""
-    print(f"Client disconnected: {sid}")
+    logging.getLogger("socketio").info(f"Client disconnected: {sid}")
 
 
 # 将 FastAPI 包装为 Socket.io ASGI 应用（使 Socket.io 和 FastAPI 共用同一个服务）

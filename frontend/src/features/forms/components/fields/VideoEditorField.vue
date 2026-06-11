@@ -63,57 +63,114 @@
           </span>
         </div>
 
+        <!-- 缩放控制 -->
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-text-secondary">时间轴缩放</span>
+          <button
+            type="button"
+            @click="zoomOut"
+            :disabled="zoom <= 1"
+            class="text-xs px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-40"
+          >
+            -
+          </button>
+          <span class="text-xs text-text-secondary w-12 text-center">{{ Math.round(zoom * 100) }}%</span>
+          <button
+            type="button"
+            @click="zoomIn"
+            :disabled="zoom >= 10"
+            class="text-xs px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-40"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            @click="zoomFit"
+            class="text-xs px-2 py-1 rounded border border-slate-200 hover:bg-slate-100"
+          >
+            适应
+          </button>
+          <span class="text-xs text-text-secondary ml-auto">Ctrl+滚轮缩放 · 空格播放/暂停 · ←→微调 · Shift+←→调边界 · [标记起点 · ]标记终点 · Delete删除</span>
+        </div>
+
         <!-- 时间轴 -->
         <div
-          class="relative h-12 bg-slate-200 rounded overflow-hidden select-none"
+          class="relative h-12 bg-slate-200 rounded overflow-x-auto overflow-y-hidden select-none"
           @mousedown="onTimelineMouseDown"
-          ref="timelineEl"
+          @wheel="onWheel"
+          ref="timelineContainer"
         >
-          <!-- 删除区域（斜线纹理） -->
-          <div class="absolute inset-0 opacity-20"
-            style="background-image: repeating-linear-gradient(45deg, transparent, transparent 6px, #64748b 6px, #64748b 7px);"
-          />
-
-          <!-- 保留片段 -->
           <div
-            v-for="(seg, idx) in segments"
-            :key="idx"
-            class="absolute top-0 h-full flex items-center justify-center text-[10px] text-white font-bold overflow-hidden transition-all"
-            :class="idx === activeSegmentIndex ? 'bg-primary z-20 ring-2 ring-white' : 'bg-primary/70 z-10 hover:bg-primary/80'"
-            :style="segmentStyle(seg)"
-            @mousedown.stop="onSegmentMouseDown(idx, $event)"
+            class="relative h-full"
+            :style="{ width: `${zoom * 100}%`, minWidth: '100%' }"
+            ref="timelineEl"
           >
-            <span v-if="(seg.end - seg.start) / duration > 0.06">{{ idx + 1 }}</span>
-          </div>
+            <!-- 删除区域（斜线纹理） -->
+            <div class="absolute inset-0 opacity-20"
+              style="background-image: repeating-linear-gradient(45deg, transparent, transparent 6px, #64748b 6px, #64748b 7px);"
+            />
 
-          <!-- 当前播放位置（可拖动） -->
-          <div
-            class="absolute top-0 h-full w-3 -ml-1.5 z-20 cursor-ew-resize group"
-            :style="{ left: `${(currentTime / duration) * 100}%` }"
-            @mousedown.stop="startScrub"
-          >
-            <div class="absolute left-1/2 top-0 h-full w-0.5 bg-red-500 -translate-x-1/2" />
-            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-red-500 rounded-full shadow ring-2 ring-white group-hover:scale-110 transition-transform" />
-          </div>
+            <!-- 时间刻度 -->
+            <div class="absolute bottom-0 left-0 right-0 h-3 flex items-end pointer-events-none">
+              <div
+                v-for="tick in timeTicks"
+                :key="tick.time"
+                class="absolute bottom-0 border-l border-slate-400/40"
+                :style="{ left: `${tick.left}%`, height: tick.major ? '10px' : '5px' }"
+              />
+            </div>
+            <div class="absolute top-0 left-0 right-0 h-3 flex items-start pointer-events-none">
+              <span
+                v-for="tick in majorTicks"
+                :key="tick.time"
+                class="absolute text-[9px] text-slate-500 font-mono"
+                :style="{ left: `${tick.left}%`, transform: 'translateX(-50%)' }"
+              >
+                {{ tick.label }}
+              </span>
+            </div>
 
-          <!-- 选中片段的起点滑块 -->
-          <div
-            v-if="activeSegment && !disabled"
-            class="absolute top-0 h-full w-5 bg-white border-2 border-primary rounded-l cursor-ew-resize flex items-center justify-center z-30 shadow"
-            :style="{ left: `${(activeSegment.start / duration) * 100}%` }"
-            @mousedown.stop="startResize('start', $event)"
-          >
-            <div class="w-0.5 h-4 bg-primary/50" />
-          </div>
+            <!-- 保留片段 -->
+            <div
+              v-for="(seg, idx) in segments"
+              :key="idx"
+              class="absolute top-2 bottom-3 flex items-center justify-center text-[10px] text-white font-bold overflow-hidden transition-all rounded"
+              :class="idx === activeSegmentIndex ? 'bg-primary z-20 ring-2 ring-white' : 'bg-primary/70 z-10 hover:bg-primary/80'"
+              :style="segmentStyle(seg)"
+              @mousedown.stop="onSegmentMouseDown(idx, $event)"
+            >
+              <span v-if="(seg.end - seg.start) / duration > 0.04">{{ idx + 1 }}</span>
+            </div>
 
-          <!-- 选中片段的终点滑块 -->
-          <div
-            v-if="activeSegment && !disabled"
-            class="absolute top-0 h-full w-5 bg-white border-2 border-primary rounded-r cursor-ew-resize flex items-center justify-center z-30 shadow"
-            :style="{ right: `${100 - (activeSegment.end / duration) * 100}%` }"
-            @mousedown.stop="startResize('end', $event)"
-          >
-            <div class="w-0.5 h-4 bg-primary/50" />
+            <!-- 当前播放位置（可拖动） -->
+            <div
+              class="absolute top-0 bottom-0 w-3 -ml-1.5 z-20 cursor-ew-resize group"
+              :style="{ left: `${(currentTime / duration) * 100}%` }"
+              @mousedown.stop="startScrub"
+            >
+              <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-red-500 -translate-x-1/2" />
+              <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-red-500 rounded-full shadow ring-2 ring-white group-hover:scale-110 transition-transform" />
+            </div>
+
+            <!-- 选中片段的起点滑块 -->
+            <div
+              v-if="activeSegment && !disabled"
+              class="absolute top-0 bottom-0 w-5 bg-white border-2 border-primary rounded-l cursor-ew-resize flex items-center justify-center z-30 shadow"
+              :style="{ left: `${(activeSegment.start / duration) * 100}%` }"
+              @mousedown.stop="startResize('start', $event)"
+            >
+              <div class="w-0.5 h-4 bg-primary/50" />
+            </div>
+
+            <!-- 选中片段的终点滑块 -->
+            <div
+              v-if="activeSegment && !disabled"
+              class="absolute top-0 bottom-0 w-5 bg-white border-2 border-primary rounded-r cursor-ew-resize flex items-center justify-center z-30 shadow"
+              :style="{ right: `${100 - (activeSegment.end / duration) * 100}%` }"
+              @mousedown.stop="startResize('end', $event)"
+            >
+              <div class="w-0.5 h-4 bg-primary/50" />
+            </div>
           </div>
         </div>
 
@@ -222,8 +279,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { uploadApi } from '@/api'
+import { logger } from '@/shared/utils/logger'
 
 interface Segment {
   start: number
@@ -251,6 +309,7 @@ const emit = defineEmits<{
 const fileInput = ref<HTMLInputElement | null>(null)
 const videoEl = ref<HTMLVideoElement | null>(null)
 const timelineEl = ref<HTMLElement | null>(null)
+const timelineContainer = ref<HTMLElement | null>(null)
 const uploading = ref(false)
 const progress = ref(0)
 
@@ -260,11 +319,39 @@ const segments = ref<Segment[]>([])
 const activeSegmentIndex = ref(0)
 const audioMode = ref('keep')
 const isScrubbing = ref(false)
+const zoom = ref(1)
+
+// 时间刻度
+const SNAP_THRESHOLD = 0.3 // 吸附阈值（秒）
+const NUDGE_STEP = 0.5     // 播放头微调步长
+const NUDGE_BOUNDARY_STEP = 0.1 // 边界微调步长
+
+let saveTimer: ReturnType<typeof setTimeout> | null = null
 
 const videoUrl = computed(() => {
   const url = props.modelValue?.video?.url || ''
   if (!url) return ''
   return url.startsWith('http') ? url : window.location.origin + url
+})
+
+// 后端第一次保存草稿时会移动视频文件，导致 videoUrl 变化。
+// 这里在 URL 变化时自动恢复播放进度，避免播放器卡住。
+watch(videoUrl, (newUrl, oldUrl) => {
+  if (!newUrl || !oldUrl || newUrl === oldUrl || !videoEl.value) return
+  const video = videoEl.value
+  const wasPlaying = !video.paused
+  const lastTime = video.currentTime || 0
+
+  const handleCanPlay = () => {
+    if (lastTime > 0 && lastTime < (video.duration || Infinity)) {
+      video.currentTime = lastTime
+    }
+    if (wasPlaying) {
+      video.play().catch(() => {})
+    }
+    video.removeEventListener('canplay', handleCanPlay)
+  }
+  video.addEventListener('canplay', handleCanPlay)
 })
 
 const activeSegment = computed(() => {
@@ -276,13 +363,40 @@ const totalSegmentDuration = computed(() => {
   return segments.value.reduce((sum, seg) => sum + Math.max(0, seg.end - seg.start), 0)
 })
 
+// 时间轴刻度
+const timeTicks = computed(() => {
+  if (!duration.value) return []
+  const ticks: { time: number; left: number; major: boolean }[] = []
+  const step = duration.value <= 60 ? 5 : duration.value <= 300 ? 15 : 60
+  for (let t = 0; t <= duration.value; t += step) {
+    ticks.push({ time: t, left: (t / duration.value) * 100, major: true })
+  }
+  // 次要刻度
+  const minorStep = step / 5
+  for (let t = 0; t <= duration.value; t += minorStep) {
+    if (ticks.find((tk) => Math.abs(tk.time - t) < 0.01)) continue
+    ticks.push({ time: t, left: (t / duration.value) * 100, major: false })
+  }
+  return ticks
+})
+
+const majorTicks = computed(() => {
+  return timeTicks.value
+    .filter((t) => t.major)
+    .map((t) => ({
+      time: t.time,
+      left: t.left,
+      label: formatTime(t.time),
+    }))
+})
+
 // 从 modelValue 恢复
 watch(() => props.modelValue, (val) => {
-  console.log('[VideoEditorField] props.modelValue changed:', val)
+  logger.debug('[VideoEditorField] props.modelValue changed', { val })
   const incoming = val?.segments?.map(s => ({ start: s.start || 0, end: s.end || 0 })) || []
   const current = segments.value
   const changed = incoming.length !== current.length || incoming.some((s, i) => s.start !== current[i]?.start || s.end !== current[i]?.end)
-  console.log('[VideoEditorField] incoming segments:', incoming, 'current:', current, 'changed:', changed)
+  logger.debug('[VideoEditorField] segments compare', { incoming, current, changed })
   if (changed) {
     segments.value = incoming
     activeSegmentIndex.value = 0
@@ -294,6 +408,11 @@ watch(() => props.modelValue, (val) => {
 }, { immediate: true })
 
 function save() {
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => doSave(), 200)
+}
+
+function doSave() {
   const payload = {
     video: props.modelValue?.video,
     segments: segments.value.map(s => ({ start: s.start, end: s.end })),
@@ -309,7 +428,7 @@ function save() {
     return
   }
 
-  console.log('[VideoEditorField] save:', payload)
+  logger.debug('[VideoEditorField] save', { payload })
   emit('update:modelValue', payload)
 }
 
@@ -324,6 +443,10 @@ function onLoadedMetadata() {
     }
   }
 }
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeyDown)
+})
 
 function onTimeUpdate() {
   if (videoEl.value && !isScrubbing.value) {
@@ -360,11 +483,11 @@ function addSegmentAtCurrent() {
   if (props.disabled || !videoEl.value || duration.value <= 0) return
   const time = Math.max(0, Math.min(currentTime.value, duration.value))
   const end = Math.min(time + 3, duration.value)
-  console.log('[VideoEditorField] addSegmentAtCurrent:', { time, end, duration: duration.value })
+  logger.debug('[VideoEditorField] addSegmentAtCurrent', { time, end, duration: duration.value })
   if (end > time + 0.3) {
     segments.value.push({ start: time, end })
     activeSegmentIndex.value = segments.value.length - 1
-    console.log('[VideoEditorField] segments after push:', segments.value)
+    logger.debug('[VideoEditorField] segments after push', { segments: segments.value })
     save()
   }
 }
@@ -373,7 +496,7 @@ function removeActiveSegment() {
   if (props.disabled || segments.value.length <= 1) return
   segments.value.splice(activeSegmentIndex.value, 1)
   activeSegmentIndex.value = Math.min(activeSegmentIndex.value, segments.value.length - 1)
-  console.log('[VideoEditorField] removeActiveSegment, remaining:', segments.value)
+  logger.debug('[VideoEditorField] removeActiveSegment', { segments: segments.value })
   save()
 }
 
@@ -409,10 +532,22 @@ function parseSegmentEnd(input: string) {
 
 // ===== 时间轴交互 =====
 function getTimeFromX(clientX: number): number {
-  if (!timelineEl.value || !duration.value) return 0
-  const rect = timelineEl.value.getBoundingClientRect()
-  const percent = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
+  if (!timelineContainer.value || !timelineEl.value || !duration.value) return 0
+  const containerRect = timelineContainer.value.getBoundingClientRect()
+  const scrollLeft = timelineContainer.value.scrollLeft
+  const innerWidth = containerRect.width * zoom.value
+  const x = clientX - containerRect.left + scrollLeft
+  const percent = Math.max(0, Math.min(1, x / innerWidth))
   return percent * duration.value
+}
+
+function scrollToTime(time: number) {
+  if (!timelineContainer.value || !duration.value || zoom.value <= 1) return
+  const containerWidth = timelineContainer.value.clientWidth
+  const innerWidth = containerWidth * zoom.value
+  const px = (time / duration.value) * innerWidth
+  const targetScroll = px - containerWidth / 2
+  timelineContainer.value.scrollLeft = Math.max(0, targetScroll)
 }
 
 function onTimelineMouseDown(e: MouseEvent) {
@@ -421,6 +556,25 @@ function onTimelineMouseDown(e: MouseEvent) {
   if (target.closest('.cursor-ew-resize') || target.closest('.bg-primary')) return
   const time = getTimeFromX(e.clientX)
   videoEl.value.currentTime = Math.max(0, Math.min(time, duration.value))
+}
+
+// ===== 吸附辅助 =====
+function snapTime(time: number, excludeIndex?: number): number {
+  // 吸附到播放头
+  if (Math.abs(time - currentTime.value) < SNAP_THRESHOLD) {
+    return currentTime.value
+  }
+  // 吸附到其他片段边界
+  for (let i = 0; i < segments.value.length; i++) {
+    if (excludeIndex !== undefined && i === excludeIndex) continue
+    const seg = segments.value[i]
+    if (Math.abs(time - seg.start) < SNAP_THRESHOLD) return seg.start
+    if (Math.abs(time - seg.end) < SNAP_THRESHOLD) return seg.end
+  }
+  // 吸附到起点/终点
+  if (time < SNAP_THRESHOLD) return 0
+  if (Math.abs(time - duration.value) < SNAP_THRESHOLD) return duration.value
+  return time
 }
 
 // ===== 滑块拖拽调整 =====
@@ -436,11 +590,12 @@ function startResize(type: 'start' | 'end', e: MouseEvent) {
 
 function onResize(e: MouseEvent) {
   if (!resizeType || !duration.value || !activeSegment.value) return
-  const time = getTimeFromX(e.clientX)
+  let time = getTimeFromX(e.clientX)
+  time = snapTime(time, activeSegmentIndex.value)
   if (resizeType === 'start') {
-    activeSegment.value.start = Math.min(time, activeSegment.value.end - 0.5)
+    activeSegment.value.start = Math.max(0, Math.min(time, activeSegment.value.end - 0.5))
   } else {
-    activeSegment.value.end = Math.max(time, activeSegment.value.start + 0.5)
+    activeSegment.value.end = Math.max(activeSegment.value.start + 0.5, Math.min(time, duration.value))
   }
 }
 
@@ -481,17 +636,26 @@ function onSegmentMouseDown(idx: number, e: MouseEvent) {
   selectSegment(idx)
 
   const seg = segments.value[idx]
-  const rect = timelineEl.value?.getBoundingClientRect()
-  if (!rect) return
+  const container = timelineContainer.value
+  if (!container || !duration.value) return
 
-  const x = e.clientX - rect.left
-  const segLeft = (seg.start / duration.value) * rect.width
-  const segRight = (seg.end / duration.value) * rect.width
+  const containerRect = container.getBoundingClientRect()
+  const scrollLeft = container.scrollLeft
+  const innerWidth = containerRect.width * zoom.value
 
-  const handleWidth = 12
-  if (x <= segLeft + handleWidth) {
+  const x = e.clientX - containerRect.left + scrollLeft
+  const segLeftPx = (seg.start / duration.value) * innerWidth
+  const segRightPx = (seg.end / duration.value) * innerWidth
+  const segWidthPx = segRightPx - segLeftPx
+
+  // 动态边界检测：边缘 15% 或固定 16px（取较大值）
+  const edgeRatio = 0.15
+  const minHandlePx = 16
+  const handlePx = Math.max(minHandlePx, segWidthPx * edgeRatio)
+
+  if (x <= segLeftPx + handlePx) {
     startResize('start', e)
-  } else if (x >= segRight - handleWidth) {
+  } else if (x >= segRightPx - handlePx) {
     startResize('end', e)
   }
 }
@@ -536,8 +700,104 @@ function clearVideo() {
   duration.value = 0
 }
 
+// ===== 缩放控制 =====
+function zoomIn() {
+  zoom.value = Math.min(10, +(zoom.value + 0.5).toFixed(1))
+}
+function zoomOut() {
+  zoom.value = Math.max(1, +(zoom.value - 0.5).toFixed(1))
+}
+function zoomFit() {
+  zoom.value = 1
+  if (timelineContainer.value) {
+    timelineContainer.value.scrollLeft = 0
+  }
+}
+function onWheel(e: WheelEvent) {
+  if (!e.ctrlKey && !e.metaKey) return
+  e.preventDefault()
+  const delta = e.deltaY > 0 ? -0.3 : 0.3
+  const newZoom = +(zoom.value + delta).toFixed(1)
+  zoom.value = Math.max(1, Math.min(10, newZoom))
+}
+
+// ===== 键盘快捷键 =====
+function togglePlay() {
+  if (!videoEl.value) return
+  if (videoEl.value.paused) {
+    videoEl.value.play()
+  } else {
+    videoEl.value.pause()
+  }
+}
+
+function nudgePlayhead(delta: number) {
+  if (!videoEl.value || !duration.value) return
+  videoEl.value.currentTime = Math.max(0, Math.min(duration.value, videoEl.value.currentTime + delta))
+}
+
+function nudgeBoundary(delta: number) {
+  if (!activeSegment.value || !videoEl.value) return
+  const seg = activeSegment.value
+  if (resizeType === 'start' || resizeType === null) {
+    seg.start = Math.max(0, Math.min(seg.start + delta, seg.end - 0.5))
+  } else {
+    seg.end = Math.max(seg.start + 0.5, Math.min(seg.end + delta, duration.value))
+  }
+  videoEl.value.currentTime = Math.max(0, Math.min(videoEl.value.currentTime + delta, duration.value))
+  save()
+}
+
+function onKeyDown(e: KeyboardEvent) {
+  // 忽略输入框内的按键
+  const target = e.target as HTMLElement
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target.isContentEditable) {
+    return
+  }
+
+  switch (e.key) {
+    case ' ':
+    case 'Spacebar':
+      e.preventDefault()
+      togglePlay()
+      break
+    case 'ArrowLeft':
+      e.preventDefault()
+      if (e.shiftKey && activeSegment.value) {
+        nudgeBoundary(-NUDGE_BOUNDARY_STEP)
+      } else {
+        nudgePlayhead(-NUDGE_STEP)
+      }
+      break
+    case 'ArrowRight':
+      e.preventDefault()
+      if (e.shiftKey && activeSegment.value) {
+        nudgeBoundary(NUDGE_BOUNDARY_STEP)
+      } else {
+        nudgePlayhead(NUDGE_STEP)
+      }
+      break
+    case 'Delete':
+    case 'Backspace':
+      if (segments.value.length > 1 && activeSegment.value) {
+        e.preventDefault()
+        removeActiveSegment()
+      }
+      break
+    case '[':
+      e.preventDefault()
+      markStart()
+      break
+    case ']':
+      e.preventDefault()
+      markEnd()
+      break
+  }
+}
+
 onUnmounted(() => {
   stopResize()
   stopScrub()
+  window.removeEventListener('keydown', onKeyDown)
 })
 </script>

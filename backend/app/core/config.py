@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = str(_BACKEND_ROOT / "uploads")
     MAX_FILE_SIZE: int = 314572800  # 300MB
 
+    # 日志配置
+    LOG_LEVEL: str = "INFO"  # DEBUG / INFO / WARNING / ERROR / CRITICAL
+    LOG_DIR: str = str(_BACKEND_ROOT / "logs")
+    LOG_FORMAT: str = "%(asctime)s [%(levelname)s] %(name)s - %(message)s"
+
     # Qwen (Dashscope) AI 配置
     QWEN_API_KEY: str = ""
     QWEN_MODEL: str = "qwen-vl-plus"

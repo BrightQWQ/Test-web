@@ -45,6 +45,7 @@
 import { ref, onMounted, watch } from 'vue'
 import { gsap } from 'gsap'
 import { useAuthStore } from '@/features/auth/store'
+import { logger } from '@/shared/utils/logger'
 import type { DashboardStats } from '@/types'
 import { statsApi } from '@/api'
 import { formatDate } from '@/shared/utils/format'
@@ -62,7 +63,7 @@ onMounted(async () => {
     const { data } = await statsApi.dashboard()
     stats.value = data
   } catch (e) {
-    console.error(e)
+    logger.error('加载仪表盘数据失败', e)
   }
 })
 

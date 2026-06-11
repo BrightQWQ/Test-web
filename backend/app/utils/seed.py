@@ -1,10 +1,13 @@
 import asyncio
+import logging
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import AsyncSessionLocal
 from app.core.security import get_password_hash
 from app.models.models import User
+
+logger = logging.getLogger("seed")
 
 
 async def seed_users(db: AsyncSession):
@@ -33,10 +36,7 @@ async def seed_users(db: AsyncSession):
 
     db.add_all([admin, tester, viewer])
     await db.commit()
-    print("Seed users created:")
-    print("  admin@example.com / admin123")
-    print("  tester@example.com / tester123")
-    print("  viewer@example.com / viewer123")
+    logger.info("Seed users created: admin@example.com / tester@example.com / viewer@example.com")
 
 
 async def main():
