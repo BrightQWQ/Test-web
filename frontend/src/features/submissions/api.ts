@@ -14,4 +14,8 @@ export const submissionApi = {
     client.delete(`/submissions/${id}`),
   deleteAll: () =>
     client.delete('/submissions'),
+  exportXlsx: (taskId: number) =>
+    client.get('/submissions/export/xlsx', { params: { task_id: taskId }, responseType: 'blob' }),
+  exportHtml: (taskId: number) =>
+    client.get('/submissions/export/html', { params: { task_id: taskId }, responseType: 'blob' }),
 }

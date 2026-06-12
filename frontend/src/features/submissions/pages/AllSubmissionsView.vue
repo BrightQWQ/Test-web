@@ -7,7 +7,14 @@
           <option value="">全部分区</option>
           <option v-for="z in zoneStore.zones" :key="z.id" :value="z.id">{{ z.name }}</option>
         </select>
-        <button @click="exportCSV" class="btn-warm text-sm">导出 CSV</button>
+        <select v-model="selectedTaskId" class="input text-sm py-1.5 min-w-[180px]">
+          <option value="">选择任务以导出...</option>
+          <option v-for="t in taskStore.tasks" :key="t.id" :value="t.id">{{ t.title }}</option>
+        </select>
+        <template v-if="selectedTaskId">
+          <button @click="exportXlsx" class="btn-warm text-sm">导出 Excel</button>
+          <button @click="exportHtml" class="btn-accent text-sm">导出 HTML 报告</button>
+        </template>
       </div>
     </div>
 
@@ -73,28 +80,35 @@
       当前没有测试结果
     </div>
 
-    <!-- 详情弹窗 -->
-    <SubmissionDetailModal
-      v-if="selected"
-      :submission="selected"
+    <!-- 详情抽屉 -->
+    <SubmissionDetailDrawer
+      v-if="selectedSubmission"
+      :submission="selectedSubmission"
       :can-delete="!!authStore.user"
-      @close="selected = null"
-      @delete="removeSubmission(selected.id)"
+      :has-prev="selectedIndex !== null && selectedIndex > 0"
+      :has-next="selectedIndex !== null && selectedIndex < flatSubmissions.length - 1"
+      :current-index="selectedIndex ?? 0"
+      :total-count="flatSubmissions.length"
+      @close="selectedIndex = null"
+      @delete="selectedSubmission && removeSubmission(selectedSubmission.id)"
+      @prev="prevDetail"
+      @next="nextDetail"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, watch, nextTick, onUnmounted } from 'vue'
+import { ref, onMounted, computed, watch, nextTick, onUnmounted, onActivated } from 'vue'
 import type { Submission } from '@/types'
 import { gsap } from 'gsap'
 import { useAuthStore } from '@/features/auth/store'
 import { useSubmissionStore } from '@/features/submissions/store'
 import { useZoneStore } from '@/features/zones/store'
 import { useTaskStore } from '@/features/tasks/store'
-import { formatDate, exportToCSV } from '@/shared/utils/format'
-import { formatPreviewValue } from '@/shared/utils/valueHelpers'
-import SubmissionDetailModal from '@/features/submissions/components/SubmissionDetailModal.vue'
+import { submissionApi } from '@/features/submissions/api'
+import { formatDate } from '@/shared/utils/format'
+import { downloadBlob } from '@/shared/utils/download'
+import SubmissionDetailDrawer from '@/features/submissions/components/SubmissionDetailDrawer.vue'
 
 const authStore = useAuthStore()
 const submissionStore = useSubmissionStore()
@@ -122,8 +136,9 @@ onUnmounted(() => {
   animCtx?.revert()
 })
 
-const selected = ref<Submission | null>(null)
+const selectedIndex = ref<number | null>(null)
 const selectedZoneId = ref<number | ''>('')
+const selectedTaskId = ref<number | ''>('')
 
 const taskNameById = computed(() => {
   const map: Record<number, string> = {}
@@ -150,6 +165,24 @@ const filteredSubmissions = computed(() => {
     taskStore.tasks.filter(t => t.zone_id === selectedZoneId.value).map(t => t.id)
   )
   return submissionStore.submissions.filter(s => taskIdsInZone.has(s.task_id))
+})
+
+/** 扁平化的提交列表（用于抽屉导航） */
+const flatSubmissions = computed(() => {
+  const result: Submission[] = []
+  for (const col of zoneColumns.value) {
+    result.push(...col.items)
+  }
+  return result
+})
+
+const selectedSubmission = computed(() => {
+  if (selectedIndex.value === null) return null
+  const list = flatSubmissions.value
+  if (selectedIndex.value >= list.length) {
+    selectedIndex.value = list.length > 0 ? list.length - 1 : null
+  }
+  return list[selectedIndex.value ?? 0]
 })
 
 /** 按分区分组的看板列数据 */
@@ -180,8 +213,40 @@ onMounted(() => {
   taskStore.load()
 })
 
+// 键盘导航
+onActivated(() => {
+  window.addEventListener('keydown', onKeydown)
+})
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
+})
+
+function onKeydown(e: KeyboardEvent) {
+  if (selectedIndex.value === null) return
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault()
+    prevDetail()
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault()
+    nextDetail()
+  } else if (e.key === 'Escape') {
+    selectedIndex.value = null
+  }
+}
+
 function openDetail(s: Submission) {
-  selected.value = s
+  const idx = flatSubmissions.value.findIndex(item => item.id === s.id)
+  selectedIndex.value = idx >= 0 ? idx : null
+}
+
+function prevDetail() {
+  if (selectedIndex.value === null || selectedIndex.value <= 0) return
+  selectedIndex.value--
+}
+
+function nextDetail() {
+  if (selectedIndex.value === null || selectedIndex.value >= flatSubmissions.value.length - 1) return
+  selectedIndex.value++
 }
 
 async function removeSubmission(id: number) {
@@ -192,8 +257,10 @@ async function removeSubmission(id: number) {
   }
   try {
     await submissionStore.remove(id)
-    if (selected.value?.id === id) {
-      selected.value = null
+    // 重新计算选中索引：按 id 查找新位置，找不到则关闭
+    const newIdx = flatSubmissions.value.findIndex(s => s.id === id)
+    if (newIdx === -1) {
+      selectedIndex.value = null
     }
   } catch (e: any) {
     alert('删除失败：' + (e.response?.data?.detail || e.message))
@@ -209,30 +276,36 @@ async function deleteAll() {
   if (!confirm(`警告：确定要删除全部 ${count} 条测试结果吗？此操作不可恢复，关联的所有文件也会被删除。`)) return
   try {
     await submissionStore.removeAll()
-    selected.value = null
+    selectedIndex.value = null
     alert('已全部删除')
   } catch (e: any) {
     alert('删除失败：' + (e.response?.data?.detail || e.message))
   }
 }
 
-function exportCSV() {
-  const data = filteredSubmissions.value
-  if (!data.length) {
-    alert('当前没有可导出的数据')
+async function exportXlsx() {
+  if (!selectedTaskId.value) {
+    alert('请先选择要导出的任务')
     return
   }
-  const rows = data.map(s => ({
-    分区: zoneNameByTaskId[s.task_id] || '-',
-    任务: taskNameById[s.task_id] || s.task_id,
-    用户: s.user?.name || s.user_id,
-    状态: s.status,
-    提交时间: formatDate(s.created_at),
-    ...s.data,
-  }))
-  const zoneLabel = selectedZoneId.value
-    ? zoneStore.zones.find(z => z.id === selectedZoneId.value)?.name || '分区'
-    : '全部'
-  exportToCSV(rows, `test-results-${zoneLabel}.csv`)
+  try {
+    const response = await submissionApi.exportXlsx(Number(selectedTaskId.value))
+    downloadBlob(response.data, `test-results-task-${selectedTaskId.value}.xlsx`)
+  } catch (e: any) {
+    alert('导出失败：' + (e.response?.data?.detail || e.message))
+  }
+}
+
+async function exportHtml() {
+  if (!selectedTaskId.value) {
+    alert('请先选择要导出的任务')
+    return
+  }
+  try {
+    const response = await submissionApi.exportHtml(Number(selectedTaskId.value))
+    downloadBlob(response.data, `test-results-task-${selectedTaskId.value}.html`)
+  } catch (e: any) {
+    alert('导出失败：' + (e.response?.data?.detail || e.message))
+  }
 }
 </script>

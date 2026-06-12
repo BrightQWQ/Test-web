@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # CORS 跨域配置（逗号分隔多个来源）
     CORS_ORIGINS: str = "http://localhost:5173"
 
+    # 生成绝对链接时的基础 URL（用于导出 Excel/HTML 中的媒体链接）
+    BASE_URL: str = "http://localhost:5173"
+
     # 文件上传配置（固定为 backend/uploads，不受启动工作目录影响）
     UPLOAD_DIR: str = str(_BACKEND_ROOT / "uploads")
     MAX_FILE_SIZE: int = 314572800  # 300MB

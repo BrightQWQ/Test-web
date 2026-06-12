@@ -2,7 +2,10 @@
   <div ref="containerRef">
     <div class="flex items-center justify-between mb-6">
       <h2 class="text-xl font-bold">任务提交结果</h2>
-      <button @click="exportCSV" class="btn-warm text-sm">导出 CSV</button>
+      <div class="flex items-center gap-2">
+        <button @click="exportXlsx" class="btn-warm text-sm">导出 Excel</button>
+        <button @click="exportHtml" class="btn-accent text-sm">导出 HTML 报告</button>
+      </div>
     </div>
     <div v-if="submissionStore.submissions.length" class="space-y-4">
       <div v-for="s in submissionStore.submissions" :key="s.id" :data-id="s.id" class="card">
@@ -26,7 +29,9 @@ import { useRoute } from 'vue-router'
 import { gsap } from 'gsap'
 import { useAuthStore } from '@/features/auth/store'
 import { useSubmissionStore } from '@/features/submissions/store'
-import { formatDate, exportToCSV } from '@/shared/utils/format'
+import { submissionApi } from '@/features/submissions/api'
+import { formatDate } from '@/shared/utils/format'
+import { downloadBlob } from '@/shared/utils/download'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -71,13 +76,31 @@ async function removeSubmission(id: number) {
   }
 }
 
-function exportCSV() {
-  if (!submissionStore.submissions.length) return
-  const rows = submissionStore.submissions.map(s => ({
-    用户: s.user?.name || s.user_id,
-    提交时间: formatDate(s.created_at),
-    ...s.data,
-  }))
-  exportToCSV(rows, `submissions-task-${route.params.id}.csv`)
+async function exportXlsx() {
+  const taskId = Number(route.params.id)
+  if (!submissionStore.submissions.length) {
+    alert('当前没有可导出的数据')
+    return
+  }
+  try {
+    const response = await submissionApi.exportXlsx(taskId)
+    downloadBlob(response.data, `submissions-task-${taskId}.xlsx`)
+  } catch (e: any) {
+    alert('导出失败：' + (e.response?.data?.detail || e.message))
+  }
+}
+
+async function exportHtml() {
+  const taskId = Number(route.params.id)
+  if (!submissionStore.submissions.length) {
+    alert('当前没有可导出的数据')
+    return
+  }
+  try {
+    const response = await submissionApi.exportHtml(taskId)
+    downloadBlob(response.data, `gallery-task-${taskId}.html`)
+  } catch (e: any) {
+    alert('导出失败：' + (e.response?.data?.detail || e.message))
+  }
 }
 </script>

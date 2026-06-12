@@ -1,9 +1,13 @@
 import os
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import datetime
+from io import BytesIO
+from typing import List
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, and_, delete
 from sqlalchemy.orm import selectinload
-from typing import List
 
 from app.core.config import settings
 from app.core.database import get_db
@@ -11,6 +15,7 @@ from app.dependencies.auth import get_current_user, require_role
 from app.models.models import Submission, TestTask, User
 from app.schemas.schemas import SubmissionCreate, SubmissionUpdate, SubmissionResponse
 from app.core.socket import broadcast_event
+from app.services.export_service import generate_xlsx, generate_html
 from app.services.submission_service import (
     move_files_to_submission_dir,
     process_video_editor_fields,
@@ -298,3 +303,103 @@ async def delete_all_submissions(
     # 级联删除所有数据库记录
     await db.execute(delete(Submission))
     await db.commit()
+
+
+@router.get("/export/xlsx")
+async def export_xlsx(
+    task_id: int = Query(..., description="任务ID"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role("admin", "viewer")),
+):
+    """按任务导出提交结果为 Excel (.xlsx) 文件。"""
+    result = await db.execute(
+        select(TestTask)
+        .where(TestTask.id == task_id)
+        .options(selectinload(TestTask.template))
+    )
+    task = result.scalar_one_or_none()
+    if not task:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    if not task.template:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Task has no template"
+        )
+
+    submissions_result = await db.execute(
+        select(Submission)
+        .where(Submission.task_id == task_id)
+        .options(selectinload(Submission.user))
+        .order_by(desc(Submission.created_at))
+    )
+    submissions = submissions_result.scalars().all()
+
+    submission_dicts = [
+        {
+            "id": s.id,
+            "user_name": s.user.name if s.user else None,
+            "user_id": s.user_id,
+            "status": s.status,
+            "created_at": s.created_at,
+            "data": s.data or {},
+        }
+        for s in submissions
+    ]
+    template_dict = {"name": task.title, "schema": task.template.schema or []}
+
+    buffer = generate_xlsx(submission_dicts, template_dict, settings.BASE_URL)
+    filename = f"submissions-task-{task_id}-{datetime.now().strftime('%Y%m%d%H%M%S')}.xlsx"
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/export/html")
+async def export_html(
+    task_id: int = Query(..., description="任务ID"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role("admin", "viewer")),
+):
+    """按任务导出提交结果为离线 HTML 画廊报告。"""
+    result = await db.execute(
+        select(TestTask)
+        .where(TestTask.id == task_id)
+        .options(selectinload(TestTask.template))
+    )
+    task = result.scalar_one_or_none()
+    if not task:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    if not task.template:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Task has no template"
+        )
+
+    submissions_result = await db.execute(
+        select(Submission)
+        .where(Submission.task_id == task_id)
+        .options(selectinload(Submission.user))
+        .order_by(desc(Submission.created_at))
+    )
+    submissions = submissions_result.scalars().all()
+
+    submission_dicts = [
+        {
+            "id": s.id,
+            "user_name": s.user.name if s.user else None,
+            "user_id": s.user_id,
+            "status": s.status,
+            "created_at": s.created_at,
+            "data": s.data or {},
+        }
+        for s in submissions
+    ]
+    template_dict = {"name": task.title, "schema": task.template.schema or []}
+
+    html = generate_html(submission_dicts, template_dict, settings.BASE_URL)
+    filename = f"gallery-task-{task_id}-{datetime.now().strftime('%Y%m%d%H%M%S')}.html"
+    return StreamingResponse(
+        BytesIO(html.encode("utf-8")),
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
