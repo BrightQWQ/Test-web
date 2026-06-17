@@ -1,34 +1,57 @@
 <template>
-  <div ref="pageRef" class="login-page">
+  <div
+    ref="pageRef"
+    class="login-page"
+  >
     <!-- 浮动方块背景 -->
     <ul class="bg-squares">
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
+      <li />
+      <li />
+      <li />
+      <li />
+      <li />
+      <li />
+      <li />
+      <li />
+      <li />
+      <li />
     </ul>
 
     <div class="login-box">
-      <Logo size="xl" class="mx-auto mb-4" />
+      <Logo
+        size="xl"
+        class="mx-auto mb-4"
+      />
       <form @submit.prevent="handleSubmit">
         <div class="user-box">
-          <input v-model="form.email" type="email" required />
+          <input
+            v-model="form.email"
+            type="email"
+            required
+          >
           <label>邮箱</label>
         </div>
         <div class="user-box">
-          <input v-model="form.password" type="password" required />
+          <input
+            v-model="form.password"
+            type="password"
+            required
+          >
           <label>密码</label>
         </div>
 
-        <p v-if="error" ref="errorRef" class="error-msg">{{ error }}</p>
+        <p
+          v-if="error"
+          ref="errorRef"
+          class="error-msg"
+        >
+          {{ error }}
+        </p>
 
-        <button type="submit" :disabled="loading">
+        <button
+          type="submit"
+          :disabled="loading"
+        >
           {{ loading ? '登录中...' : '登录' }}
         </button>
       </form>

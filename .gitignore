@@ -35,9 +35,15 @@ backend/uploads/
 # Database
 *.db
 *.db-journal
+*.bak
+*.bak.*
 
 # Logs
 *.log
+backend/logs/
 .vite/
 backend/test_output/
 .agents/
+
+# 临时下载的图片/截图
+ChatGPT Image*.png

@@ -1,15 +1,26 @@
 <template>
-  <div class="flex flex-col border border-slate-200 rounded-xl bg-white overflow-hidden" style="min-height: 320px;">
+  <div
+    class="flex flex-col border border-slate-200 rounded-xl bg-white overflow-hidden"
+    style="min-height: 320px;"
+  >
     <!-- 头部：模型标识 -->
     <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 bg-slate-50/50">
       <span class="text-lg">🤖</span>
       <span class="text-sm font-semibold text-text-primary">Qwen</span>
-      <span v-if="modelName" class="ml-auto text-xs text-text-secondary bg-slate-100 px-2 py-0.5 rounded-full">{{ modelName }}</span>
+      <span
+        v-if="modelName"
+        class="ml-auto text-xs text-text-secondary bg-slate-100 px-2 py-0.5 rounded-full"
+      >{{ modelName }}</span>
     </div>
 
     <!-- 引用文件区域：同表单中的视频/图片/预置媒体 -->
-    <div v-if="referencableFiles.length > 0" class="px-4 py-2 border-b border-slate-100 bg-slate-50/30">
-      <div class="text-xs text-text-secondary mb-1.5">引用表单中的文件</div>
+    <div
+      v-if="referencableFiles.length > 0"
+      class="px-4 py-2 border-b border-slate-100 bg-slate-50/30"
+    >
+      <div class="text-xs text-text-secondary mb-1.5">
+        引用表单中的文件
+      </div>
       <div class="flex flex-wrap gap-2">
         <label
           v-for="file in referencableFiles"
@@ -17,7 +28,12 @@
           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border cursor-pointer transition-colors select-none"
           :class="selectedRefs.has(file.key) ? 'border-primary bg-primary/5 text-primary' : 'border-slate-200 hover:border-slate-300 text-text-secondary'"
         >
-          <input type="checkbox" class="hidden" :checked="selectedRefs.has(file.key)" @change="toggleRef(file.key)" />
+          <input
+            type="checkbox"
+            class="hidden"
+            :checked="selectedRefs.has(file.key)"
+            @change="toggleRef(file.key)"
+          >
           <span class="text-sm">{{ file.icon }}</span>
           <span class="text-xs truncate max-w-[120px]">{{ file.name }}</span>
         </label>
@@ -25,7 +41,10 @@
     </div>
 
     <!-- 手动上传附件列表：显示已上传的附件，点击 × 删除单个附件 -->
-    <div v-if="manualAttachments.length > 0" class="px-4 py-2 border-b border-slate-100">
+    <div
+      v-if="manualAttachments.length > 0"
+      class="px-4 py-2 border-b border-slate-100"
+    >
       <div class="flex flex-wrap gap-2">
         <div
           v-for="(file, idx) in manualAttachments"
@@ -34,52 +53,96 @@
         >
           <span>{{ file.icon }}</span>
           <span class="truncate max-w-[120px]">{{ file.name }}</span>
-          <button type="button" class="hover:text-red-500 ml-0.5" @click="chat.removeManualAttachment(idx)">×</button>
+          <button
+            type="button"
+            class="hover:text-red-500 ml-0.5"
+            @click="chat.removeManualAttachment(idx)"
+          >
+            ×
+          </button>
         </div>
       </div>
     </div>
 
     <!-- 对话区域 -->
-    <div ref="chatArea" class="flex-1 overflow-y-auto px-4 py-4 space-y-4" style="max-height: 400px;">
+    <div
+      ref="chatArea"
+      class="flex-1 overflow-y-auto px-4 py-4 space-y-4"
+      style="max-height: 400px;"
+    >
       <!-- 用户消息（右侧蓝色气泡） -->
-      <div v-if="prompt" class="flex justify-end">
-        <div class="max-w-[80%] bg-primary text-white text-sm rounded-2xl rounded-tr-sm px-4 py-2.5 leading-relaxed whitespace-pre-wrap">{{ prompt }}</div>
+      <div
+        v-if="prompt"
+        class="flex justify-end"
+      >
+        <div class="max-w-[80%] bg-primary text-white text-sm rounded-2xl rounded-tr-sm px-4 py-2.5 leading-relaxed whitespace-pre-wrap">
+          {{ prompt }}
+        </div>
       </div>
 
       <!-- AI 回复（左侧灰色气泡） -->
-      <div v-if="resultContent" class="flex justify-start gap-2">
+      <div
+        v-if="resultContent"
+        class="flex justify-start gap-2"
+      >
         <div class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center shrink-0 mt-0.5">
           <span class="text-sm">🤖</span>
         </div>
         <div class="max-w-[80%] bg-slate-100 text-text-primary text-sm rounded-2xl rounded-tl-sm px-4 py-2.5 leading-relaxed whitespace-pre-wrap">
-          {{ displayResponse }}<span v-if="generating || displayResponse.length < resultContent.length" class="inline-block w-1.5 h-4 bg-text-secondary ml-0.5 align-middle animate-pulse"></span>
+          {{ displayResponse }}<span
+            v-if="generating || displayResponse.length < resultContent.length"
+            class="inline-block w-1.5 h-4 bg-text-secondary ml-0.5 align-middle animate-pulse"
+          />
         </div>
       </div>
 
       <!-- 生成中加载动画 -->
-      <div v-if="generating" class="flex justify-start gap-2">
+      <div
+        v-if="generating"
+        class="flex justify-start gap-2"
+      >
         <div class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
           <span class="text-sm">🤖</span>
         </div>
         <div class="bg-slate-100 rounded-2xl rounded-tl-sm px-4 py-2.5">
           <div class="flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 bg-text-secondary rounded-full animate-bounce" style="animation-delay: 0ms"></span>
-            <span class="w-1.5 h-1.5 bg-text-secondary rounded-full animate-bounce" style="animation-delay: 150ms"></span>
-            <span class="w-1.5 h-1.5 bg-text-secondary rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+            <span
+              class="w-1.5 h-1.5 bg-text-secondary rounded-full animate-bounce"
+              style="animation-delay: 0ms"
+            />
+            <span
+              class="w-1.5 h-1.5 bg-text-secondary rounded-full animate-bounce"
+              style="animation-delay: 150ms"
+            />
+            <span
+              class="w-1.5 h-1.5 bg-text-secondary rounded-full animate-bounce"
+              style="animation-delay: 300ms"
+            />
           </div>
         </div>
       </div>
 
       <!-- 错误提示 -->
-      <div v-if="errorMsg" class="flex justify-center">
-        <div class="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{{ errorMsg }}</div>
+      <div
+        v-if="errorMsg"
+        class="flex justify-center"
+      >
+        <div class="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+          {{ errorMsg }}
+        </div>
       </div>
 
       <!-- 空状态 -->
-      <div v-if="!prompt && !resultContent && !generating" class="flex flex-col items-center justify-center h-full text-text-secondary py-8">
+      <div
+        v-if="!prompt && !resultContent && !generating"
+        class="flex flex-col items-center justify-center h-full text-text-secondary py-8"
+      >
         <span class="text-3xl mb-2">🤖</span>
         <span class="text-sm">输入内容，开始对话</span>
-        <span v-if="referencableFiles.length > 0" class="text-xs mt-1">可引用上方勾选框中的文件一起提问</span>
+        <span
+          v-if="referencableFiles.length > 0"
+          class="text-xs mt-1"
+        >可引用上方勾选框中的文件一起提问</span>
       </div>
     </div>
 
@@ -89,16 +152,32 @@
         <!-- 附件上传按钮：点击打开文件选择器，支持图片/视频附件 -->
         <button
           type="button"
-          @click="fileInput?.click()"
           :disabled="disabled || generating"
           class="shrink-0 p-2.5 text-text-secondary hover:text-primary hover:bg-slate-50 rounded-xl transition-colors disabled:opacity-40"
           title="上传图片/视频"
+          @click="fileInput?.click()"
         >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"
+            />
           </svg>
         </button>
-        <input type="file" accept="image/*,video/*" class="hidden" ref="fileInput" @change="chat.handleFileSelect" />
+        <input
+          ref="fileInput"
+          type="file"
+          accept="image/*,video/*"
+          class="hidden"
+          @change="chat.handleFileSelect"
+        >
 
         <textarea
           v-model="inputText"
@@ -112,27 +191,59 @@
         <!-- 发送按钮：调用 Qwen API 生成内容，输入为空且无附件时禁用 -->
         <button
           type="button"
-          @click="callQwen"
           :disabled="disabled || (!inputText.trim() && allAttachments.length === 0) || generating"
           class="shrink-0 px-4 py-2.5 bg-primary text-white text-sm font-medium rounded-xl hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
+          @click="callQwen"
         >
-          <svg v-if="generating" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          <svg
+            v-if="generating"
+            class="w-4 h-4 animate-spin"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle
+              class="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              stroke-width="4"
+            />
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+            />
           </svg>
-          <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+          <svg
+            v-else
+            class="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
+            />
           </svg>
           {{ generating ? '生成中' : '发送' }}
         </button>
       </div>
-      <p v-if="description" class="text-xs text-text-secondary mt-2">{{ description }}</p>
+      <p
+        v-if="description"
+        class="text-xs text-text-secondary mt-2"
+      >
+        {{ description }}
+      </p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { aiApi } from '@/api'
 import { useAIChat } from '@/features/ai/composables/useAIChat'
 
@@ -181,6 +292,20 @@ const modelName = ref(props.modelValue?.model || '')
 onMounted(() => {
   // 已有内容直接显示，不重新打字
   displayResponse.value = resultContent.value
+})
+
+// 打字机定时器：组件卸载时必须清理，否则会持续修改已销毁组件的状态
+let typewriterTimer: ReturnType<typeof setInterval> | null = null
+
+function stopTypewriter() {
+  if (typewriterTimer !== null) {
+    clearInterval(typewriterTimer)
+    typewriterTimer = null
+  }
+}
+
+onUnmounted(() => {
+  stopTypewriter()
 })
 
 // 从同表单其他字段中提取可引用的媒体
@@ -290,14 +415,15 @@ async function callQwen() {
         model: result.model,
       })
       // 打字机效果
+      stopTypewriter()
       displayResponse.value = ''
       let i = 0
       const text = result.content
-      const timer = setInterval(() => {
+      typewriterTimer = setInterval(() => {
         displayResponse.value += text[i]
         i++
         chat.scrollToBottom()
-        if (i >= text.length) clearInterval(timer)
+        if (i >= text.length) stopTypewriter()
       }, 18)
     } else if (result.error) {
       errorMsg.value = result.error

@@ -7,6 +7,7 @@ from app.core.security import get_password_hash
 from app.dependencies.auth import require_role, get_current_user
 from app.models.models import User
 from app.schemas.schemas import UserCreate, UserResponse
+from app.services.audit_service import log_audit
 
 router = APIRouter()
 
@@ -84,6 +85,16 @@ async def delete_user(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     if user.id == current_user.id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete yourself")
+
+    await log_audit(
+        db,
+        "delete_user",
+        current_user.id,
+        user_id=user.id,
+        email=user.email,
+        name=user.name,
+        role=user.role,
+    )
 
     await db.delete(user)
     await db.commit()

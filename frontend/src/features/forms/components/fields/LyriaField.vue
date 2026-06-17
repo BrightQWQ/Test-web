@@ -1,8 +1,14 @@
 <template>
   <div class="space-y-4">
-    <label v-if="label" class="block text-sm font-medium text-text-primary">
+    <label
+      v-if="label"
+      class="block text-sm font-medium text-text-primary"
+    >
       {{ label }}
-      <span v-if="required" class="text-red-500">*</span>
+      <span
+        v-if="required"
+        class="text-red-500"
+      >*</span>
     </label>
 
     <!-- ===== 当前编辑区 ===== -->
@@ -13,11 +19,11 @@
           <label class="block text-xs font-medium text-text-secondary mb-1">歌名</label>
           <input
             :value="songName"
-            @input="updateField('song_name', ($event.target as HTMLInputElement).value)"
             :disabled="disabled || isGenerating"
             class="input text-sm"
             placeholder="为歌曲命名（用于输出文件名）"
-          />
+            @input="updateField('song_name', ($event.target as HTMLInputElement).value)"
+          >
         </div>
 
         <!-- 模型 + 输出格式 -->
@@ -26,25 +32,35 @@
             <label class="block text-xs font-medium text-text-secondary mb-1">模型</label>
             <select
               :value="modelVal"
-              @change="updateField('model', ($event.target as HTMLSelectElement).value)"
               :disabled="disabled || isGenerating"
               class="input text-sm"
+              @change="updateField('model', ($event.target as HTMLSelectElement).value)"
             >
-              <option value="">请选择</option>
-              <option value="lyria-3-pro">lyria-3-pro（完整歌曲）</option>
+              <option value="">
+                请选择
+              </option>
+              <option value="lyria-3-pro">
+                lyria-3-pro（完整歌曲）
+              </option>
             </select>
           </div>
           <div>
             <label class="block text-xs font-medium text-text-secondary mb-1">输出格式</label>
             <select
               :value="outputFormat"
-              @change="updateField('output_format', ($event.target as HTMLSelectElement).value)"
               :disabled="disabled || isGenerating"
               class="input text-sm"
+              @change="updateField('output_format', ($event.target as HTMLSelectElement).value)"
             >
-              <option value="">请选择</option>
-              <option value="MP3">MP3</option>
-              <option value="WAV">WAV</option>
+              <option value="">
+                请选择
+              </option>
+              <option value="MP3">
+                MP3
+              </option>
+              <option value="WAV">
+                WAV
+              </option>
             </select>
           </div>
         </div>
@@ -53,20 +69,26 @@
         <div>
           <label class="block text-xs font-medium text-text-secondary mb-1">
             提示词输入
-            <span v-if="required" class="text-red-500">*</span>
+            <span
+              v-if="required"
+              class="text-red-500"
+            >*</span>
           </label>
           <textarea
             :value="promptVal"
-            @input="updateField('prompt', ($event.target as HTMLTextAreaElement).value)"
             :disabled="disabled || isGenerating"
             rows="4"
             class="input text-sm resize-none"
             placeholder="描述你想生成的音乐风格、乐器、情绪、BPM 等..."
+            @input="updateField('prompt', ($event.target as HTMLTextAreaElement).value)"
           />
         </div>
 
         <!-- 当前版本列表 -->
-        <div v-if="displayVersions.length" class="space-y-3">
+        <div
+          v-if="displayVersions.length"
+          class="space-y-3"
+        >
           <div
             v-for="(version, idx) in displayVersions"
             :key="version.created_at || idx"
@@ -77,30 +99,52 @@
               <button
                 v-if="!disabled"
                 type="button"
-                @click="removeVersion(originalIndex(idx))"
                 class="text-xs text-red-500 hover:underline"
+                @click="removeVersion(originalIndex(idx))"
               >
                 删除
               </button>
             </div>
             <AudioWaveform :url="version.audio_url" />
-            <details v-if="version.text" class="bg-white rounded-lg group border border-slate-100">
+            <details
+              v-if="version.text"
+              class="bg-white rounded-lg group border border-slate-100"
+            >
               <summary class="text-xs font-medium py-2 px-3 cursor-pointer list-none flex items-center justify-between select-none">
                 <span>歌词/描述</span>
-                <svg class="w-3.5 h-3.5 text-text-secondary transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                <svg
+                  class="w-3.5 h-3.5 text-text-secondary transition-transform group-open:rotate-180"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 9l-7 7-7-7"
+                  />
                 </svg>
               </summary>
               <div class="px-3 pb-3">
                 <pre class="text-xs whitespace-pre-wrap break-all">{{ version.text }}</pre>
               </div>
             </details>
-            <a :href="version.audio_url" download class="text-sm text-primary hover:underline">下载音频</a>
+            <a
+              :href="version.audio_url"
+              download
+              class="text-sm text-primary hover:underline"
+            >下载音频</a>
           </div>
         </div>
 
         <!-- 错误提示 -->
-        <p v-if="error" class="text-sm text-red-500">{{ error }}</p>
+        <p
+          v-if="error"
+          class="text-sm text-red-500"
+        >
+          {{ error }}
+        </p>
       </div>
 
       <!-- 底部操作栏：格式塔内聚 -->
@@ -110,17 +154,17 @@
       >
         <button
           type="button"
-          @click="handleGenerate"
           :disabled="isGenerating || !canGenerate"
           class="btn-primary text-sm flex-1"
+          @click="handleGenerate"
         >
           {{ buttonText }}
         </button>
         <button
           v-if="canKeep"
           type="button"
-          @click="keepCurrent"
           class="btn-accent text-sm flex-1"
+          @click="keepCurrent"
         >
           保留本次结果
         </button>
@@ -128,8 +172,13 @@
     </div>
 
     <!-- ===== 已保留的会话列表 ===== -->
-    <div v-if="sessions.length" class="space-y-3">
-      <div class="text-xs font-medium text-text-secondary px-1">已保留记录（{{ sessions.length }}）</div>
+    <div
+      v-if="sessions.length"
+      class="space-y-3"
+    >
+      <div class="text-xs font-medium text-text-secondary px-1">
+        已保留记录（{{ sessions.length }}）
+      </div>
       <div
         v-for="(session, sIdx) in sessions"
         :key="sIdx"
@@ -141,14 +190,27 @@
               <span class="text-xs font-medium text-text-secondary shrink-0">#{{ sIdx + 1 }}</span>
               <span class="text-sm truncate">{{ session.song_name || '未命名' }}</span>
             </div>
-            <svg class="w-4 h-4 text-text-secondary transition-transform group-open:rotate-180 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            <svg
+              class="w-4 h-4 text-text-secondary transition-transform group-open:rotate-180 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M19 9l-7 7-7-7"
+              />
             </svg>
           </summary>
 
           <div class="mt-3 space-y-3">
             <div class="space-y-1">
-              <div v-if="session.song_name" class="text-xs">
+              <div
+                v-if="session.song_name"
+                class="text-xs"
+              >
                 <span class="text-text-secondary">歌名：</span>{{ session.song_name }}
               </div>
               <div class="text-xs">
@@ -159,33 +221,61 @@
               </div>
               <div class="text-xs">
                 <span class="text-text-secondary">提示词：</span>
-                <p class="whitespace-pre-wrap break-all">{{ session.prompt }}</p>
+                <p class="whitespace-pre-wrap break-all">
+                  {{ session.prompt }}
+                </p>
               </div>
             </div>
 
             <!-- 该会话的版本列表 -->
-            <div v-for="(version, vIdx) in session.versions" :key="vIdx" class="bg-slate-50 rounded-lg p-3 space-y-2 border border-slate-100">
+            <div
+              v-for="(version, vIdx) in session.versions"
+              :key="vIdx"
+              class="bg-slate-50 rounded-lg p-3 space-y-2 border border-slate-100"
+            >
               <span class="text-xs font-medium text-text-secondary">版本 {{ vIdx + 1 }}</span>
               <AudioWaveform :url="version.audio_url" />
-              <details v-if="version.text" class="bg-white rounded-lg group border border-slate-100">
+              <details
+                v-if="version.text"
+                class="bg-white rounded-lg group border border-slate-100"
+              >
                 <summary class="text-xs font-medium py-2 px-3 cursor-pointer list-none flex items-center justify-between select-none">
                   <span>歌词/描述</span>
-                  <svg class="w-3.5 h-3.5 text-text-secondary transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                  <svg
+                    class="w-3.5 h-3.5 text-text-secondary transition-transform group-open:rotate-180"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M19 9l-7 7-7-7"
+                    />
                   </svg>
                 </summary>
                 <div class="px-3 pb-3">
                   <pre class="text-xs whitespace-pre-wrap break-all">{{ version.text }}</pre>
                 </div>
               </details>
-              <a :href="version.audio_url" download class="text-sm text-primary hover:underline">下载音频</a>
+              <a
+                :href="version.audio_url"
+                download
+                class="text-sm text-primary hover:underline"
+              >下载音频</a>
             </div>
           </div>
         </details>
       </div>
     </div>
 
-    <p v-if="description" class="text-xs text-text-secondary">{{ description }}</p>
+    <p
+      v-if="description"
+      class="text-xs text-text-secondary"
+    >
+      {{ description }}
+    </p>
   </div>
 </template>
 

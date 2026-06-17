@@ -1,7 +1,14 @@
 <template>
-  <div ref="containerRef" class="space-y-6">
+  <div
+    ref="containerRef"
+    class="space-y-6"
+  >
     <!-- 遍历字段配置，根据 type 动态渲染对应组件 -->
-    <div v-for="field in fields" :key="field.id" class="form-field space-y-1">
+    <div
+      v-for="field in fields"
+      :key="field.id"
+      class="form-field space-y-1"
+    >
       <component
         :is="getComponent(field.type)"
         v-model="formData[field.key]"

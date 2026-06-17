@@ -8,6 +8,7 @@ from app.core.database import get_db
 from app.dependencies.auth import require_role, get_current_user
 from app.models.models import Zone, TestTask
 from app.schemas.schemas import ZoneCreate, ZoneUpdate, ZoneResponse, TestTaskResponse
+from app.services.audit_service import log_audit
 
 router = APIRouter()
 
@@ -67,7 +68,7 @@ async def update_zone(
 async def delete_zone(
     zone_id: int,
     db: AsyncSession = Depends(get_db),
-    _ = Depends(require_role("admin")),
+    current_user = Depends(require_role("admin")),
 ):
     """删除分区。
 
@@ -77,6 +78,14 @@ async def delete_zone(
     zone = result.scalar_one_or_none()
     if not zone:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Zone not found")
+
+    await log_audit(
+        db,
+        "delete_zone",
+        current_user.id,
+        zone_id=zone.id,
+        name=zone.name,
+    )
 
     await db.delete(zone)
     await db.commit()

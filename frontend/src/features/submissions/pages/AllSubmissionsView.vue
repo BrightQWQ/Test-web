@@ -1,25 +1,62 @@
 <template>
   <div ref="containerRef">
     <div class="flex items-center justify-between mb-6">
-      <h2 class="text-xl font-bold">测试结果</h2>
+      <h2 class="text-xl font-bold">
+        测试结果
+      </h2>
       <div class="flex items-center gap-3">
-        <select v-model="selectedZoneId" class="input text-sm py-1.5">
-          <option value="">全部分区</option>
-          <option v-for="z in zoneStore.zones" :key="z.id" :value="z.id">{{ z.name }}</option>
+        <select
+          v-model="selectedZoneId"
+          class="input text-sm py-1.5"
+        >
+          <option value="">
+            全部分区
+          </option>
+          <option
+            v-for="z in zoneStore.zones"
+            :key="z.id"
+            :value="z.id"
+          >
+            {{ z.name }}
+          </option>
         </select>
-        <select v-model="selectedTaskId" class="input text-sm py-1.5 min-w-[180px]">
-          <option value="">选择任务以导出...</option>
-          <option v-for="t in taskStore.tasks" :key="t.id" :value="t.id">{{ t.title }}</option>
+        <select
+          v-model="selectedTaskId"
+          class="input text-sm py-1.5 min-w-[180px]"
+        >
+          <option value="">
+            选择任务以导出...
+          </option>
+          <option
+            v-for="t in taskStore.tasks"
+            :key="t.id"
+            :value="t.id"
+          >
+            {{ t.title }}
+          </option>
         </select>
         <template v-if="selectedTaskId">
-          <button @click="exportXlsx" class="btn-warm text-sm">导出 Excel</button>
-          <button @click="exportHtml" class="btn-accent text-sm">导出 HTML 报告</button>
+          <button
+            class="btn-warm text-sm"
+            @click="exportXlsx"
+          >
+            导出 Excel
+          </button>
+          <button
+            class="btn-accent text-sm"
+            @click="exportHtml"
+          >
+            导出 HTML 报告
+          </button>
         </template>
       </div>
     </div>
 
     <!-- 看板式分区展示 -->
-    <div v-if="zoneColumns.length" class="flex gap-4 overflow-x-auto pb-2">
+    <div
+      v-if="zoneColumns.length"
+      class="flex gap-4 overflow-x-auto pb-2"
+    >
       <div
         v-for="col in zoneColumns"
         :key="col.zone.id"
@@ -51,24 +88,53 @@
                 {{ s.status === 'submitted' ? '已提交' : '草稿' }}
               </span>
             </div>
-            <div class="text-sm font-medium mb-1">{{ s.user?.name || s.user_id }}</div>
-            <div class="text-xs text-text-secondary">{{ formatDate(s.created_at) }}</div>
+            <div class="text-sm font-medium mb-1">
+              {{ s.user?.name || s.user_id }}
+            </div>
+            <div class="text-xs text-text-secondary">
+              {{ formatDate(s.created_at) }}
+            </div>
 
             <div class="mt-2 flex items-center justify-end gap-1">
               <button
-                @click.stop="openDetail(s)"
                 class="p-1.5 rounded-lg text-text-secondary hover:text-primary hover:bg-primary/5 transition-colors"
                 title="查看"
+                @click.stop="openDetail(s)"
               >
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                <svg
+                  class="w-4 h-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                ><path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                /><path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                /></svg>
               </button>
               <button
-                v-if="authStore.user"
-                @click.stop="removeSubmission(s.id)"
+                v-if="authStore.isAdmin"
                 class="p-1.5 rounded-lg text-text-secondary hover:text-red-500 hover:bg-red-50 transition-colors"
                 title="删除"
+                @click.stop="removeSubmission(s.id)"
               >
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                <svg
+                  class="w-4 h-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                ><path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                /></svg>
               </button>
             </div>
           </div>
@@ -76,7 +142,10 @@
       </div>
     </div>
 
-    <div v-else class="card p-8 text-center text-text-secondary text-sm">
+    <div
+      v-else
+      class="card p-8 text-center text-text-secondary text-sm"
+    >
       当前没有测试结果
     </div>
 
@@ -84,7 +153,7 @@
     <SubmissionDetailDrawer
       v-if="selectedSubmission"
       :submission="selectedSubmission"
-      :can-delete="!!authStore.user"
+      :can-delete="authStore.isAdmin"
       :has-prev="selectedIndex !== null && selectedIndex > 0"
       :has-next="selectedIndex !== null && selectedIndex < flatSubmissions.length - 1"
       :current-index="selectedIndex ?? 0"

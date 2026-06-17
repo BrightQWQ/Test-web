@@ -1,13 +1,13 @@
 <template>
   <img
+    ref="imgRef"
     src="/logo.png"
     :alt="alt"
     class="logo-img"
     :class="[sizeClass, props.class]"
     @mouseenter="handleMouseEnter"
     @mouseleave="handleMouseLeave"
-    ref="imgRef"
-  />
+  >
 </template>
 
 <script setup lang="ts">

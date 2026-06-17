@@ -1,13 +1,33 @@
 <template>
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4" @click.self="handleBackdropClick">
-    <div ref="backdropRef" class="absolute inset-0 bg-black/50" />
-    <div ref="modalRef" class="dy-modal-box w-full mx-4 relative z-10" :class="sizeClass">
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+    @click.self="handleBackdropClick"
+  >
+    <div
+      ref="backdropRef"
+      class="absolute inset-0 bg-black/50"
+    />
+    <div
+      ref="modalRef"
+      class="dy-modal-box w-full mx-4 relative z-10"
+      :class="sizeClass"
+    >
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold">{{ title }}</h3>
-        <button @click="closeModal" class="text-text-secondary hover:text-text-primary">✕</button>
+        <h3 class="text-lg font-bold">
+          {{ title }}
+        </h3>
+        <button
+          class="text-text-secondary hover:text-text-primary"
+          @click="closeModal"
+        >
+          ✕
+        </button>
       </div>
       <slot />
-      <div v-if="$slots.footer" class="mt-4 flex justify-end gap-3">
+      <div
+        v-if="$slots.footer"
+        class="mt-4 flex justify-end gap-3"
+      >
         <slot name="footer" />
       </div>
     </div>

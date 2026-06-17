@@ -2,13 +2,15 @@
   <div class="flex h-[calc(100vh-140px)] bg-surface rounded-xl border border-slate-100 overflow-hidden">
     <!-- 左侧字段库 -->
     <aside class="w-56 border-r border-slate-100 flex flex-col">
-      <div class="px-4 py-3 border-b border-slate-100 font-medium text-sm">字段库</div>
+      <div class="px-4 py-3 border-b border-slate-100 font-medium text-sm">
+        字段库
+      </div>
       <div class="flex-1 overflow-auto p-3 space-y-2">
         <button
           v-for="item in fieldLibrary"
           :key="item.type"
-          @click="handleLibraryClick(item)"
           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left hover:bg-slate-50 transition-colors"
+          @click="handleLibraryClick(item)"
         >
           <span class="text-lg">{{ item.icon }}</span>
           <span>{{ item.label }}</span>
@@ -20,60 +22,86 @@
     <main class="flex-1 flex flex-col min-w-0">
       <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
         <span class="font-medium text-sm">画布</span>
-        <button @click="showPreview = true" class="text-sm text-primary hover:underline">预览</button>
+        <button
+          class="text-sm text-primary hover:underline"
+          @click="showPreview = true"
+        >
+          预览
+        </button>
       </div>
       <div class="flex-1 overflow-auto p-6 space-y-3">
         <div
           v-for="(field, idx) in fields"
           :key="field.id"
-          @click="selectedId = field.id"
           class="relative rounded-lg border-2 p-4 cursor-pointer transition-all"
           :class="selectedId === field.id ? 'border-primary bg-primary/5' : 'border-slate-100 hover:border-slate-200 bg-white'"
+          @click="selectedId = field.id"
         >
           <div class="flex items-center justify-between mb-2">
             <div class="flex items-center gap-2">
               <span class="text-lg">{{ getFieldIcon(field.type) }}</span>
               <span class="font-medium text-sm">{{ field.label || '未命名字段' }}</span>
               <span class="text-xs text-text-secondary font-mono">{{ field.key }}</span>
-              <span v-if="field.required" class="text-xs text-red-500">必填</span>
+              <span
+                v-if="field.required"
+                class="text-xs text-red-500"
+              >必填</span>
             </div>
             <div class="flex items-center gap-1">
-              <button @click.stop="moveField(idx, -1)" :disabled="idx === 0" class="p-1 text-text-secondary hover:text-text-primary disabled:opacity-30">
+              <button
+                :disabled="idx === 0"
+                class="p-1 text-text-secondary hover:text-text-primary disabled:opacity-30"
+                @click.stop="moveField(idx, -1)"
+              >
                 ↑
               </button>
-              <button @click.stop="moveField(idx, 1)" :disabled="idx === fields.length - 1" class="p-1 text-text-secondary hover:text-text-primary disabled:opacity-30">
+              <button
+                :disabled="idx === fields.length - 1"
+                class="p-1 text-text-secondary hover:text-text-primary disabled:opacity-30"
+                @click.stop="moveField(idx, 1)"
+              >
                 ↓
               </button>
-              <button @click.stop="deleteField(idx)" class="p-1 text-text-secondary hover:text-red-500">
+              <button
+                class="p-1 text-text-secondary hover:text-red-500"
+                @click.stop="deleteField(idx)"
+              >
                 ✕
               </button>
             </div>
           </div>
 
           <!-- 预置媒体字段的上传/预览 -->
-          <div v-if="field.type === 'preset_media'" @click.stop
+          <div
+            v-if="field.type === 'preset_media'"
             class="bg-slate-50 rounded p-3 space-y-2"
+            @click.stop
           >
             <div v-if="!field.presetFile">
               <input
+                :ref="(el) => setPresetInputRef(field.id, el as HTMLInputElement)"
                 type="file"
                 accept="audio/*,video/*"
                 class="hidden"
-                :ref="(el) => setPresetInputRef(field.id, el as HTMLInputElement)"
                 @change="handlePresetUpload(field.id, $event)"
-              />
+              >
               <div class="text-center py-3">
-                <p class="text-xs text-text-secondary mb-2">上传音频或视频，测试员将直接播放</p>
+                <p class="text-xs text-text-secondary mb-2">
+                  上传音频或视频，测试员将直接播放
+                </p>
                 <button
-                  @click="presetInputRefs[field.id]?.click()"
                   :disabled="uploadingPresetId === field.id"
                   class="btn-primary text-sm"
+                  @click="presetInputRefs[field.id]?.click()"
                 >
                   {{ uploadingPresetId === field.id ? '上传中...' : '选择文件' }}
                 </button>
               </div>
             </div>
-            <div v-else class="space-y-2">
+            <div
+              v-else
+              class="space-y-2"
+            >
               <video
                 v-if="field.presetFile.type?.startsWith('video/')"
                 :src="fullUrl(field.presetFile.url)"
@@ -89,8 +117,8 @@
               <div class="flex items-center justify-between">
                 <span class="text-xs text-text-secondary">{{ field.presetFile.filename }}</span>
                 <button
-                  @click="removePresetFile(field.id)"
                   class="text-xs text-red-500 hover:underline"
+                  @click="removePresetFile(field.id)"
                 >
                   移除
                 </button>
@@ -98,58 +126,112 @@
             </div>
           </div>
 
-          <div v-else class="opacity-50 pointer-events-none">
-            <DynamicForm :fields="[field]" v-model="previewData" disabled />
+          <div
+            v-else
+            class="opacity-50 pointer-events-none"
+          >
+            <DynamicForm
+              v-model="previewData"
+              :fields="[field]"
+              disabled
+            />
           </div>
         </div>
-        <p v-if="!fields.length" class="text-center text-text-secondary text-sm py-12">点击左侧字段添加到画布</p>
+        <p
+          v-if="!fields.length"
+          class="text-center text-text-secondary text-sm py-12"
+        >
+          点击左侧字段添加到画布
+        </p>
       </div>
     </main>
 
     <!-- 右侧属性面板 -->
     <aside class="w-72 border-l border-slate-100 flex flex-col">
-      <div class="px-4 py-3 border-b border-slate-100 font-medium text-sm">属性配置</div>
-      <div v-if="selectedField" class="flex-1 overflow-auto p-4 space-y-4">
+      <div class="px-4 py-3 border-b border-slate-100 font-medium text-sm">
+        属性配置
+      </div>
+      <div
+        v-if="selectedField"
+        class="flex-1 overflow-auto p-4 space-y-4"
+      >
         <div>
           <label class="block text-xs font-medium text-text-secondary mb-1">字段类型</label>
-          <p class="text-sm">{{ getFieldLabel(selectedField.type) }}</p>
+          <p class="text-sm">
+            {{ getFieldLabel(selectedField.type) }}
+          </p>
         </div>
         <div>
           <label class="block text-xs font-medium text-text-secondary mb-1">标签</label>
-          <input v-model="selectedField.label" class="input text-sm" placeholder="字段显示名称" />
+          <input
+            v-model="selectedField.label"
+            class="input text-sm"
+            placeholder="字段显示名称"
+          >
         </div>
         <div>
           <label class="block text-xs font-medium text-text-secondary mb-1">字段键名</label>
-          <input v-model="selectedField.key" class="input text-sm" placeholder="data_key" />
+          <input
+            v-model="selectedField.key"
+            class="input text-sm"
+            placeholder="data_key"
+          >
         </div>
         <div class="flex items-center gap-2">
-          <input :id="'req-' + selectedField.id" v-model="selectedField.required" type="checkbox" class="rounded border-slate-300" />
-          <label :for="'req-' + selectedField.id" class="text-sm">必填</label>
+          <input
+            :id="'req-' + selectedField.id"
+            v-model="selectedField.required"
+            type="checkbox"
+            class="rounded border-slate-300"
+          >
+          <label
+            :for="'req-' + selectedField.id"
+            class="text-sm"
+          >必填</label>
         </div>
         <div v-if="showPlaceholder">
           <label class="block text-xs font-medium text-text-secondary mb-1">占位提示</label>
-          <input v-model="selectedField.placeholder" class="input text-sm" placeholder="请输入..." />
+          <input
+            v-model="selectedField.placeholder"
+            class="input text-sm"
+            placeholder="请输入..."
+          >
         </div>
         <div>
           <label class="block text-xs font-medium text-text-secondary mb-1">描述说明</label>
-          <textarea v-model="selectedField.description" rows="2" class="input text-sm resize-none" placeholder="字段补充说明" />
+          <textarea
+            v-model="selectedField.description"
+            rows="2"
+            class="input text-sm resize-none"
+            placeholder="字段补充说明"
+          />
         </div>
         <div v-if="selectedField.type === 'rating'">
           <label class="block text-xs font-medium text-text-secondary mb-1">评分范围</label>
           <div class="flex items-center gap-2">
-            <input v-model.number="selectedField.min" type="number" class="input text-sm w-16" min="0" />
+            <input
+              v-model.number="selectedField.min"
+              type="number"
+              class="input text-sm w-16"
+              min="0"
+            >
             <span class="text-text-secondary">-</span>
-            <input v-model.number="selectedField.max" type="number" class="input text-sm w-16" min="1" />
+            <input
+              v-model.number="selectedField.max"
+              type="number"
+              class="input text-sm w-16"
+              min="1"
+            >
           </div>
         </div>
         <div v-if="selectedField.type === 'select'">
           <label class="block text-xs font-medium text-text-secondary mb-1">选项列表</label>
           <textarea
             :value="selectedField.options?.join('\n')"
-            @input="updateOptions(($event.target as HTMLTextAreaElement).value)"
             rows="4"
             class="input text-sm resize-none"
             placeholder="每行一个选项"
+            @input="updateOptions(($event.target as HTMLTextAreaElement).value)"
           />
         </div>
 
@@ -167,11 +249,24 @@
         <!-- Gemini 关联 Prompt 配置 -->
         <div v-if="selectedField.type === 'gemini'">
           <label class="block text-xs font-medium text-text-secondary mb-1">关联 Prompt</label>
-          <select v-model="selectedField.linkedPromptKey" class="input text-sm">
-            <option value="">不关联</option>
-            <option v-for="p in promptFields" :key="p.key" :value="p.key">{{ p.label }}</option>
+          <select
+            v-model="selectedField.linkedPromptKey"
+            class="input text-sm"
+          >
+            <option value="">
+              不关联
+            </option>
+            <option
+              v-for="p in promptFields"
+              :key="p.key"
+              :value="p.key"
+            >
+              {{ p.label }}
+            </option>
           </select>
-          <p class="text-xs text-text-secondary mt-1">测试端将默认关联此 Prompt</p>
+          <p class="text-xs text-text-secondary mt-1">
+            测试端将默认关联此 Prompt
+          </p>
         </div>
 
         <!-- 预置媒体属性面板 -->
@@ -192,40 +287,67 @@
             />
             <div class="flex items-center justify-between">
               <span class="text-xs text-text-secondary truncate">{{ selectedField.presetFile.filename }}</span>
-              <button @click="removePresetFile(selectedField.id)" class="text-xs text-red-500 hover:underline">移除</button>
+              <button
+                class="text-xs text-red-500 hover:underline"
+                @click="removePresetFile(selectedField.id)"
+              >
+                移除
+              </button>
             </div>
           </div>
-          <div v-else class="text-center py-3">
+          <div
+            v-else
+            class="text-center py-3"
+          >
             <input
+              :ref="(el) => setPresetInputRef(selectedField.id, el as HTMLInputElement)"
               type="file"
               accept="audio/*,video/*"
               class="hidden"
-              :ref="(el) => setPresetInputRef(selectedField.id, el as HTMLInputElement)"
               @change="handlePresetUpload(selectedField.id, $event)"
-            />
+            >
             <button
-              @click="presetInputRefs[selectedField.id]?.click()"
               :disabled="uploadingPresetId === selectedField.id"
               class="btn-primary text-sm"
+              @click="presetInputRefs[selectedField.id]?.click()"
             >
               {{ uploadingPresetId === selectedField.id ? '上传中...' : '上传媒体' }}
             </button>
           </div>
         </div>
       </div>
-      <p v-else class="p-4 text-sm text-text-secondary">点击画布中的字段进行配置</p>
+      <p
+        v-else
+        class="p-4 text-sm text-text-secondary"
+      >
+        点击画布中的字段进行配置
+      </p>
     </aside>
   </div>
 
   <!-- 预览弹窗 -->
-  <div v-if="showPreview" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="showPreview = false">
+  <div
+    v-if="showPreview"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+    @click.self="showPreview = false"
+  >
     <div class="bg-surface rounded-xl shadow-lg w-full max-w-lg max-h-[80vh] overflow-auto mx-4">
       <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="font-medium">表单预览</h3>
-        <button @click="showPreview = false" class="text-text-secondary hover:text-text-primary">✕</button>
+        <h3 class="font-medium">
+          表单预览
+        </h3>
+        <button
+          class="text-text-secondary hover:text-text-primary"
+          @click="showPreview = false"
+        >
+          ✕
+        </button>
       </div>
       <div class="p-6">
-        <DynamicForm :fields="fields" v-model="previewData" />
+        <DynamicForm
+          v-model="previewData"
+          :fields="fields"
+        />
       </div>
     </div>
   </div>
@@ -333,6 +455,21 @@ function generateId() {
   return `field_${Date.now()}_${idCounter}`
 }
 
+/** 计算下一个不冲突的 field_N key。
+ *  用 max(已有数字 suffix) + 1，而不是 length + 1，
+ *  避免"删字段再加字段"导致 key 撞车。
+ */
+function nextFieldKey(): string {
+  let maxNum = 0
+  for (const f of fields.value) {
+    const m = /^field_(\d+)$/.exec(f.key || '')
+    if (m) {
+      maxNum = Math.max(maxNum, parseInt(m[1], 10))
+    }
+  }
+  return `field_${maxNum + 1}`
+}
+
 function handleLibraryClick(item: (typeof fieldLibrary)[0]) {
   if (item.type === 'lyria') {
     addLyriaFields()
@@ -345,7 +482,7 @@ function addField(type: string) {
   const field: FormFieldConfig = {
     id: generateId(),
     type,
-    key: `field_${fields.value.length + 1}`,
+    key: nextFieldKey(),
     label: getFieldLabel(type),
     required: false,
     min: 1,

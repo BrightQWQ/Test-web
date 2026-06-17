@@ -1,8 +1,13 @@
 <template>
   <div class="log-panel dy-card dy-bg-base-100 dy-shadow-xl">
     <div class="dy-card-body">
-      <h2 class="dy-card-title text-sm">实时日志</h2>
-      <div ref="scroller" class="log-container dy-mockup-code dy-text-xs">
+      <h2 class="dy-card-title text-sm">
+        实时日志
+      </h2>
+      <div
+        ref="scroller"
+        class="log-container dy-mockup-code dy-text-xs"
+      >
         <div
           v-for="(entry, idx) in logs"
           :key="idx"
@@ -13,12 +18,18 @@
           <span class="log-level">{{ entry.level.toUpperCase() }}</span>
           <span class="log-msg">{{ entry.message }}</span>
         </div>
-        <div v-if="logs.length === 0" class="dy-text-gray-500 dy-italic">
+        <div
+          v-if="logs.length === 0"
+          class="dy-text-gray-500 dy-italic"
+        >
           暂无日志...
         </div>
       </div>
       <div class="dy-card-actions dy-justify-end">
-        <button class="dy-btn dy-btn-xs dy-btn-ghost" @click="clear">
+        <button
+          class="dy-btn dy-btn-xs dy-btn-ghost"
+          @click="clear"
+        >
           清空
         </button>
       </div>

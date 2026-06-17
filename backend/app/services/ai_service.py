@@ -1,6 +1,8 @@
 import asyncio
 import base64
+import logging
 import os
+import time
 import uuid
 from typing import Any, Dict, List, Optional, Callable
 
@@ -8,6 +10,8 @@ from fastapi import HTTPException, status
 
 from app.core.config import settings
 from app.utils.video import compress_video_for_gemini
+
+logger = logging.getLogger("ai_service")
 
 # 全局内存任务存储（所有 AI 路由共享）
 # TODO: 生产环境应替换为 Redis 或数据库表，以支持多实例
@@ -259,26 +263,53 @@ def call_gemini(
     client = genai.Client(api_key=settings.GEMINI_API_KEY)
 
     contents = []
-    if system_prompt:
-        contents.append(system_prompt)
 
     temp_files: List[str] = []
 
     if attachments:
-        for att in attachments:
-            file_path = url_to_path(att["url"])
-            if file_path:
-                mime = att.get("type", "")
-                if mime.startswith("video/"):
-                    compressed = file_path + ".compressed.mp4"
-                    if compress_video_for_gemini(file_path, compressed):
-                        file_path = compressed
-                        temp_files.append(compressed)
+        total = len(attachments)
+        for idx, att in enumerate(attachments, 1):
+            att_url = att.get("url", "")
+            mime = att.get("type", "")
+            logger.info(f"处理附件 {idx}/{total}: type={mime or 'unknown'}, url={att_url}")
 
+            file_path = url_to_path(att_url)
+            if not file_path:
+                # URL 无法解析为本地文件时必须报错，
+                # 否则 Gemini 会拿到 URL 字符串当文本，用户不知道视频没生效
+                raise FileNotFoundError(
+                    f"附件无法解析为本地文件: {att_url}。请确认文件已上传且路径正确。"
+                )
+
+            if mime.startswith("video/"):
+                compressed = file_path + ".compressed.mp4"
+                t0 = time.monotonic()
+                if compress_video_for_gemini(file_path, compressed):
+                    elapsed = time.monotonic() - t0
+                    orig_size = os.path.getsize(file_path)
+                    new_size = os.path.getsize(compressed)
+                    logger.info(
+                        f"压缩完成 耗时={elapsed:.1f}s, "
+                        f"{orig_size // 1024}KB → {new_size // 1024}KB"
+                    )
+                    file_path = compressed
+                    temp_files.append(compressed)
+                else:
+                    logger.warning(
+                        f"压缩失败，使用原文件上传（可能导致 token 超限）: {file_path}"
+                    )
+
+            # 上传 + 等待 ACTIVE，FAILED 时重试（Google 偶尔抽风）
+            max_attempts = 3
+            uploaded = None
+            for attempt in range(1, max_attempts + 1):
                 uploaded = client.files.upload(file=file_path)
+                logger.info(
+                    f"上传完成 attempt={attempt}/{max_attempts}: "
+                    f"name={uploaded.name}, state={uploaded.state}"
+                )
 
                 # 视频等大文件上传后需要等待 Google 服务端处理完成
-                import time
                 max_wait = 120
                 waited = 0
                 while uploaded.state == "PROCESSING" and waited < max_wait:
@@ -286,20 +317,52 @@ def call_gemini(
                     waited += 2
                     uploaded = client.files.get(name=uploaded.name)
 
+                if uploaded.state == "PROCESSING":
+                    # 超时不重试：Google 还在处理，重传只会重新排队
+                    raise TimeoutError(
+                        f"文件处理超时（{max_wait}s）: {uploaded.name}"
+                    )
                 if uploaded.state == "FAILED":
-                    raise Exception(f"File processing failed: {uploaded.name}")
+                    if attempt < max_attempts:
+                        logger.warning(
+                            f"上传 FAILED，{1}s 后重试: {uploaded.name}"
+                        )
+                        time.sleep(1)
+                        continue
+                    raise Exception(
+                        f"File processing failed (after {max_attempts} attempts): "
+                        f"{uploaded.name}"
+                    )
 
-                contents.append(uploaded)
-            else:
-                contents.append(f"[附件: {att.get('type', 'unknown')} {att['url']}]")
+                break  # ACTIVE
+
+            contents.append(uploaded)
 
     contents.append(prompt)
 
     try:
+        from google.genai import types
+
+        level = (settings.GEMINI_THINKING_LEVEL or "medium").strip().lower()
+        if level not in {"low", "medium", "high"}:
+            level = "medium"
+
+        logger.info(
+            f"调用 Gemini: model={settings.GEMINI_MODEL}, thinking={level}, "
+            f"contents_parts={len(contents)}"
+        )
+        t0 = time.monotonic()
         response = client.models.generate_content(
             model=settings.GEMINI_MODEL,
             contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                thinking_config=types.ThinkingConfig(
+                    thinking_level=level,
+                )
+            ),
         )
+        logger.info(f"Gemini 返回 耗时={time.monotonic() - t0:.1f}s")
         return response.text
     finally:
         for temp in temp_files:

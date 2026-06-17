@@ -1,19 +1,42 @@
 <template>
   <div class="space-y-3">
-    <div ref="containerRef" class="w-full" />
+    <div
+      ref="containerRef"
+      class="w-full"
+    />
 
     <div class="flex items-center gap-3">
       <button
         type="button"
-        @click="togglePlay"
         :disabled="!isReady"
         class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg bg-primary text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
+        @click="togglePlay"
       >
-        <svg v-if="isPlaying" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-          <rect x="6" y="4" width="4" height="16" />
-          <rect x="14" y="4" width="4" height="16" />
+        <svg
+          v-if="isPlaying"
+          class="w-4 h-4"
+          fill="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <rect
+            x="6"
+            y="4"
+            width="4"
+            height="16"
+          />
+          <rect
+            x="14"
+            y="4"
+            width="4"
+            height="16"
+          />
         </svg>
-        <svg v-else class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+        <svg
+          v-else
+          class="w-4 h-4"
+          fill="currentColor"
+          viewBox="0 0 24 24"
+        >
           <path d="M8 5v14l11-7z" />
         </svg>
         {{ isPlaying ? '暂停' : '播放' }}
@@ -23,7 +46,10 @@
         {{ formatTime(currentTime) }} / {{ formatTime(duration) }}
       </span>
 
-      <span v-if="error" class="text-xs text-red-500">{{ error }}</span>
+      <span
+        v-if="error"
+        class="text-xs text-red-500"
+      >{{ error }}</span>
     </div>
   </div>
 </template>

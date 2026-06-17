@@ -29,12 +29,44 @@ def _safe_extra(context: dict | None, error: dict | None) -> dict:
     return result
 
 
+def _build_message(entry) -> str:
+    """把 context 和 error 详情拼到 message 里，避免被 LOG_FORMAT 丢弃。
+
+    原本这些信息挂在 LogRecord.extra 上，但当前 LOG_FORMAT
+    只渲染 %(message)s，导致 stack/error_message/context 全部丢失。
+    """
+    msg = f"[前端] {entry.message}"
+
+    detail_lines: list[str] = []
+
+    if entry.context:
+        ctx_parts = [f"{k}={v}" for k, v in entry.context.items() if v is not None]
+        if ctx_parts:
+            detail_lines.append("Context: " + " ".join(ctx_parts))
+
+    if entry.error:
+        err_name = entry.error.get("name") or "Error"
+        err_msg = entry.error.get("message") or ""
+        detail_lines.append(f"{err_name}: {err_msg}")
+        err_stack = entry.error.get("stack")
+        if err_stack:
+            # 截断超长 stack，避免单条日志撑爆文件
+            if len(err_stack) > 2000:
+                err_stack = err_stack[:2000] + "\n...(truncated)"
+            detail_lines.append("Stack:\n" + err_stack)
+
+    if detail_lines:
+        msg += "\n  " + "\n  ".join(detail_lines)
+
+    return msg
+
+
 @router.post("/batch")
 async def receive_logs(data: LogBatch):
     """接收前端批量上报的日志。"""
     for entry in data.batch:
         level = entry.level.upper()
-        msg = f"[前端] {entry.message}"
+        msg = _build_message(entry)
         extra = _safe_extra(entry.context, entry.error)
 
         if level == "DEBUG":

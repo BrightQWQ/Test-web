@@ -1,8 +1,14 @@
 <template>
   <div class="space-y-2">
-    <label v-if="label" class="block text-sm font-medium text-text-primary">
+    <label
+      v-if="label"
+      class="block text-sm font-medium text-text-primary"
+    >
       {{ label }}
-      <span v-if="required" class="text-red-500">*</span>
+      <span
+        v-if="required"
+        class="text-red-500"
+      >*</span>
     </label>
 
     <!-- 空状态：紧凑条带 -->
@@ -17,15 +23,25 @@
       @drop.prevent="handleDrop"
     >
       <input
+        ref="fileInput"
         type="file"
         accept="video/*"
         class="hidden"
-        ref="fileInput"
         @change="handleFileSelect"
-      />
+      >
       <!-- 视频图标 -->
-      <svg class="h-5 w-5 shrink-0 text-slate-400 group-hover:text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+      <svg
+        class="h-5 w-5 shrink-0 text-slate-400 group-hover:text-primary"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.5"
+          d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+        />
       </svg>
 
       <span class="flex-1 text-sm text-text-secondary truncate">
@@ -34,43 +50,55 @@
 
       <button
         type="button"
-        @click="fileInput?.click()"
         class="shrink-0 text-sm font-medium text-primary hover:text-primary/80 disabled:opacity-50"
         :disabled="uploading"
+        @click="fileInput?.click()"
       >
         {{ uploading ? '上传中...' : '选择视频' }}
       </button>
     </div>
 
     <!-- 视频编辑区：播放器 + 时间轴 + 剪辑控制 -->
-    <div v-else class="space-y-3">
+    <div
+      v-else
+      class="space-y-3"
+    >
       <!-- 视频播放器 -->
       <div class="relative rounded-lg overflow-hidden bg-black">
         <video
           ref="videoEl"
           :src="videoUrl"
           class="w-full max-h-96"
+          controls
           @loadedmetadata="onLoadedMetadata"
           @timeupdate="onTimeUpdate"
-          controls
         />
       </div>
 
       <!-- 剪辑控制 -->
-      <div v-if="duration > 0" class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
+      <div
+        v-if="duration > 0"
+        class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3"
+      >
         <!-- 音频处理模式选择：提交后由服务器执行音频滤镜 -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
             <span class="text-sm font-medium">音频处理</span>
             <select
               v-model="audioMode"
-              @change="save"
               :disabled="disabled"
               class="input text-sm py-1"
+              @change="save"
             >
-              <option value="keep">保留原声</option>
-              <option value="mute">静音（去掉声音）</option>
-              <option value="video_black">视频黑屏（只保留声音）</option>
+              <option value="keep">
+                保留原声
+              </option>
+              <option value="mute">
+                静音（去掉声音）
+              </option>
+              <option value="video_black">
+                视频黑屏（只保留声音）
+              </option>
             </select>
           </div>
           <span class="text-xs text-text-secondary">
@@ -83,25 +111,25 @@
           <span class="text-xs text-text-secondary">时间轴缩放</span>
           <button
             type="button"
-            @click="zoomOut"
             :disabled="zoom <= 1"
             class="text-xs px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-40"
+            @click="zoomOut"
           >
             -
           </button>
           <span class="text-xs text-text-secondary w-12 text-center">{{ Math.round(zoom * 100) }}%</span>
           <button
             type="button"
-            @click="zoomIn"
             :disabled="zoom >= 10"
             class="text-xs px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-40"
+            @click="zoomIn"
           >
             +
           </button>
           <button
             type="button"
-            @click="zoomFit"
             class="text-xs px-2 py-1 rounded border border-slate-200 hover:bg-slate-100"
+            @click="zoomFit"
           >
             适应
           </button>
@@ -110,18 +138,19 @@
 
         <!-- 时间轴 -->
         <div
+          ref="timelineContainer"
           class="relative h-12 bg-slate-200 rounded overflow-x-auto overflow-y-hidden select-none"
           @mousedown="onTimelineMouseDown"
           @wheel="onWheel"
-          ref="timelineContainer"
         >
           <div
+            ref="timelineEl"
             class="relative h-full"
             :style="{ width: `${zoom * 100}%`, minWidth: '100%' }"
-            ref="timelineEl"
           >
             <!-- 删除区域（斜线纹理） -->
-            <div class="absolute inset-0 opacity-20"
+            <div
+              class="absolute inset-0 opacity-20"
               style="background-image: repeating-linear-gradient(45deg, transparent, transparent 6px, #64748b 6px, #64748b 7px);"
             />
 
@@ -195,8 +224,8 @@
           <button
             v-if="!disabled"
             type="button"
-            @click="addSegmentAtCurrent"
             class="px-2 py-1 text-xs bg-primary text-white rounded hover:bg-primary/90"
+            @click="addSegmentAtCurrent"
           >
             + 添加片段
           </button>
@@ -204,8 +233,8 @@
           <button
             v-if="!disabled && activeSegment"
             type="button"
-            @click="markStart"
             class="px-2 py-1 text-xs border border-primary text-primary rounded hover:bg-primary/5"
+            @click="markStart"
           >
             标记起点
           </button>
@@ -213,8 +242,8 @@
           <button
             v-if="!disabled && activeSegment"
             type="button"
-            @click="markEnd"
             class="px-2 py-1 text-xs border border-primary text-primary rounded hover:bg-primary/5"
+            @click="markEnd"
           >
             标记终点
           </button>
@@ -222,8 +251,8 @@
           <button
             v-if="!disabled && segments.length > 1"
             type="button"
-            @click="removeActiveSegment"
             class="px-2 py-1 text-xs text-red-500 border border-red-300 rounded hover:bg-red-50"
+            @click="removeActiveSegment"
           >
             删除片段
           </button>
@@ -231,26 +260,29 @@
         </div>
 
         <!-- 选中片段的精确输入 -->
-        <div v-if="activeSegment" class="flex items-center gap-3 bg-white rounded p-2 border border-slate-200">
+        <div
+          v-if="activeSegment"
+          class="flex items-center gap-3 bg-white rounded p-2 border border-slate-200"
+        >
           <div class="flex items-center gap-1">
             <span class="text-xs text-text-secondary">起点</span>
             <input
               :value="formatTime(activeSegment.start)"
-              @change="(e) => parseSegmentStart((e.target as HTMLInputElement).value)"
               type="text"
               class="input text-sm w-20"
               :disabled="disabled"
-            />
+              @change="(e) => parseSegmentStart((e.target as HTMLInputElement).value)"
+            >
           </div>
           <div class="flex items-center gap-1">
             <span class="text-xs text-text-secondary">终点</span>
             <input
               :value="formatTime(activeSegment.end)"
-              @change="(e) => parseSegmentEnd((e.target as HTMLInputElement).value)"
               type="text"
               class="input text-sm w-20"
               :disabled="disabled"
-            />
+              @change="(e) => parseSegmentEnd((e.target as HTMLInputElement).value)"
+            >
           </div>
           <span class="text-xs text-slate-500">
             时长 {{ formatTime(activeSegment.end - activeSegment.start) }}
@@ -259,7 +291,10 @@
         </div>
 
         <!-- 片段列表 -->
-        <div v-if="segments.length > 1" class="space-y-1 max-h-28 overflow-y-auto">
+        <div
+          v-if="segments.length > 1"
+          class="space-y-1 max-h-28 overflow-y-auto"
+        >
           <div
             v-for="(seg, idx) in segments"
             :key="idx"
@@ -282,14 +317,19 @@
       <button
         v-if="!disabled"
         type="button"
-        @click="clearVideo"
         class="text-sm text-red-500 hover:underline"
+        @click="clearVideo"
       >
         删除视频
       </button>
     </div>
 
-    <p v-if="description" class="text-xs text-text-secondary">{{ description }}</p>
+    <p
+      v-if="description"
+      class="text-xs text-text-secondary"
+    >
+      {{ description }}
+    </p>
   </div>
 </template>
 

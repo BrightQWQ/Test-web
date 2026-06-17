@@ -1,17 +1,27 @@
 <template>
-  <div class="flex flex-col border border-slate-200 rounded-xl bg-white overflow-hidden" style="min-height: 320px;">
+  <div
+    class="flex flex-col border border-slate-200 rounded-xl bg-white overflow-hidden"
+    style="min-height: 320px;"
+  >
     <!-- 头部：模型标识 + Prompt 关联选择 -->
     <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/50 space-y-2">
       <div class="flex items-center gap-2">
         <span class="text-lg">✨</span>
         <span class="text-sm font-semibold text-text-primary">Gemini</span>
-        <span v-if="activePromptLabel" class="ml-2 text-xs text-accent bg-accent/10 px-2 py-0.5 rounded-full truncate max-w-[150px]" :title="activePromptLabel">
+        <span
+          v-if="activePromptLabel"
+          class="ml-2 text-xs text-accent bg-accent/10 px-2 py-0.5 rounded-full truncate max-w-[150px]"
+          :title="activePromptLabel"
+        >
           {{ activePromptLabel }}
         </span>
       </div>
 
       <!-- Prompt 关联选择：列出同表单所有 prompt 字段，可单选或不关联 -->
-      <div v-if="allPromptFields.length > 0" class="flex flex-wrap items-center gap-1.5">
+      <div
+        v-if="allPromptFields.length > 0"
+        class="flex flex-wrap items-center gap-1.5"
+      >
         <span class="text-xs text-text-secondary mr-1">关联 Prompt：</span>
         <label
           v-for="promptField in allPromptFields"
@@ -20,24 +30,32 @@
           :class="selectedPromptKey === promptField.key ? 'border-accent bg-accent/10 text-accent' : 'border-slate-200 text-text-secondary hover:border-primary/50'"
         >
           <input
+            v-model="selectedPromptKey"
             type="radio"
             :value="promptField.key"
-            v-model="selectedPromptKey"
             class="hidden"
-          />
+          >
           <span class="truncate max-w-[100px]">{{ promptField.label }}</span>
         </label>
         <label
           class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs cursor-pointer transition-colors select-none"
           :class="selectedPromptKey === '' ? 'border-slate-400 bg-slate-100 text-text-primary' : 'border-slate-200 text-text-secondary hover:border-primary/50'"
         >
-          <input type="radio" value="" v-model="selectedPromptKey" class="hidden" />
+          <input
+            v-model="selectedPromptKey"
+            type="radio"
+            value=""
+            class="hidden"
+          >
           <span>不关联</span>
         </label>
       </div>
 
       <!-- 关联媒体选择：列出同表单所有媒体字段，可多选 -->
-      <div v-if="allMediaFields.length > 0" class="flex flex-wrap items-center gap-1.5 mt-2">
+      <div
+        v-if="allMediaFields.length > 0"
+        class="flex flex-wrap items-center gap-1.5 mt-2"
+      >
         <span class="text-xs text-text-secondary mr-1">关联媒体：</span>
         <label
           v-for="mediaField in allMediaFields"
@@ -48,16 +66,19 @@
           <input
             type="checkbox"
             :checked="selectedMediaKeys.includes(mediaField.key)"
-            @change="toggleMediaKey(mediaField.key)"
             class="hidden"
-          />
+            @change="toggleMediaKey(mediaField.key)"
+          >
           <span class="truncate max-w-[100px]">{{ mediaField.label }}</span>
         </label>
       </div>
     </div>
 
     <!-- 附件列表：关联媒体 + 手动上传 -->
-    <div v-if="allAttachments.length > 0" class="px-4 py-2 border-b border-slate-100">
+    <div
+      v-if="allAttachments.length > 0"
+      class="px-4 py-2 border-b border-slate-100"
+    >
       <div class="flex flex-wrap gap-2">
         <!-- 关联媒体 -->
         <div
@@ -67,7 +88,13 @@
         >
           <span>{{ fileIcon(file.type) }}</span>
           <span class="truncate max-w-[120px]">{{ file.label }}</span>
-          <button type="button" class="hover:text-red-500 ml-0.5" @click="toggleMediaKey(file.fieldKey)">×</button>
+          <button
+            type="button"
+            class="hover:text-red-500 ml-0.5"
+            @click="toggleMediaKey(file.fieldKey)"
+          >
+            ×
+          </button>
         </div>
         <!-- 手动上传 -->
         <div
@@ -77,15 +104,29 @@
         >
           <span>{{ file.icon }}</span>
           <span class="truncate max-w-[120px]">{{ file.name }}</span>
-          <button type="button" class="hover:text-red-500 ml-0.5" @click="chat.removeManualAttachment(idx)">×</button>
+          <button
+            type="button"
+            class="hover:text-red-500 ml-0.5"
+            @click="chat.removeManualAttachment(idx)"
+          >
+            ×
+          </button>
         </div>
       </div>
     </div>
 
     <!-- 对话区域（多轮对话累积显示） -->
-    <div ref="chatArea" class="flex-1 overflow-y-auto px-4 py-4 space-y-4" style="max-height: 400px;">
+    <div
+      ref="chatArea"
+      class="flex-1 overflow-y-auto px-4 py-4 space-y-4"
+      style="max-height: 400px;"
+    >
       <!-- 历史对话列表 -->
-      <div v-for="(msg, idx) in messages" :key="idx" class="space-y-2">
+      <div
+        v-for="(msg, idx) in messages"
+        :key="idx"
+        class="space-y-2"
+      >
         <!-- 用户消息（右侧蓝色气泡） -->
         <div class="flex justify-end">
           <div class="max-w-[80%] bg-primary text-white text-sm rounded-2xl rounded-tr-sm px-4 py-2.5 leading-relaxed whitespace-pre-wrap">
@@ -99,35 +140,61 @@
             <span class="text-sm">✨</span>
           </div>
           <div class="max-w-[80%] bg-slate-100 text-text-primary text-sm rounded-2xl rounded-tl-sm px-4 py-2.5 leading-relaxed whitespace-pre-wrap">
-            {{ displayMessages[idx]?.response || msg.response }}<span v-if="idx === messages.length - 1 && (generating || (displayMessages[idx] && displayMessages[idx].response.length < msg.response.length))" class="inline-block w-1.5 h-4 bg-text-secondary ml-0.5 align-middle animate-pulse"></span>
+            {{ displayMessages[idx]?.response || msg.response }}<span
+              v-if="idx === messages.length - 1 && (generating || (displayMessages[idx] && displayMessages[idx].response.length < msg.response.length))"
+              class="inline-block w-1.5 h-4 bg-text-secondary ml-0.5 align-middle animate-pulse"
+            />
           </div>
         </div>
       </div>
 
       <!-- 当前生成中 -->
-      <div v-if="generating" class="flex justify-start gap-2">
+      <div
+        v-if="generating"
+        class="flex justify-start gap-2"
+      >
         <div class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
           <span class="text-sm">✨</span>
         </div>
         <div class="bg-slate-100 rounded-2xl rounded-tl-sm px-4 py-2.5">
           <div class="flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 bg-text-secondary rounded-full animate-bounce" style="animation-delay: 0ms"></span>
-            <span class="w-1.5 h-1.5 bg-text-secondary rounded-full animate-bounce" style="animation-delay: 150ms"></span>
-            <span class="w-1.5 h-1.5 bg-text-secondary rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+            <span
+              class="w-1.5 h-1.5 bg-text-secondary rounded-full animate-bounce"
+              style="animation-delay: 0ms"
+            />
+            <span
+              class="w-1.5 h-1.5 bg-text-secondary rounded-full animate-bounce"
+              style="animation-delay: 150ms"
+            />
+            <span
+              class="w-1.5 h-1.5 bg-text-secondary rounded-full animate-bounce"
+              style="animation-delay: 300ms"
+            />
           </div>
         </div>
       </div>
 
       <!-- 错误提示 -->
-      <div v-if="errorMsg" class="flex justify-center">
-        <div class="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{{ errorMsg }}</div>
+      <div
+        v-if="errorMsg"
+        class="flex justify-center"
+      >
+        <div class="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+          {{ errorMsg }}
+        </div>
       </div>
 
       <!-- 空状态 -->
-      <div v-if="messages.length === 0 && !generating" class="flex flex-col items-center justify-center h-full text-text-secondary py-8">
+      <div
+        v-if="messages.length === 0 && !generating"
+        class="flex flex-col items-center justify-center h-full text-text-secondary py-8"
+      >
         <span class="text-3xl mb-2">✨</span>
         <span class="text-sm">输入内容，开始对话</span>
-        <span v-if="activePromptLabel" class="text-xs mt-1 text-accent">已关联 {{ activePromptLabel }}</span>
+        <span
+          v-if="activePromptLabel"
+          class="text-xs mt-1 text-accent"
+        >已关联 {{ activePromptLabel }}</span>
       </div>
     </div>
 
@@ -137,16 +204,32 @@
         <!-- 附件上传按钮：点击打开文件选择器，支持图片/视频附件 -->
         <button
           type="button"
-          @click="fileInput?.click()"
           :disabled="disabled || generating"
           class="shrink-0 p-2.5 text-text-secondary hover:text-primary hover:bg-slate-50 rounded-xl transition-colors disabled:opacity-40"
           title="上传图片/视频"
+          @click="fileInput?.click()"
         >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"
+            />
           </svg>
         </button>
-        <input type="file" accept="image/*,video/*" class="hidden" ref="fileInput" @change="chat.handleFileSelect" />
+        <input
+          ref="fileInput"
+          type="file"
+          accept="image/*,video/*"
+          class="hidden"
+          @change="chat.handleFileSelect"
+        >
 
         <textarea
           v-model="inputText"
@@ -160,27 +243,59 @@
         <!-- 发送按钮：调用 Gemini API 生成内容，输入为空且无附件时禁用 -->
         <button
           type="button"
-          @click="callGemini"
           :disabled="disabled || (!inputText.trim() && allAttachments.length === 0) || generating"
           class="shrink-0 px-4 py-2.5 bg-primary text-white text-sm font-medium rounded-xl hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
+          @click="callGemini"
         >
-          <svg v-if="generating" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          <svg
+            v-if="generating"
+            class="w-4 h-4 animate-spin"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle
+              class="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              stroke-width="4"
+            />
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+            />
           </svg>
-          <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+          <svg
+            v-else
+            class="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
+            />
           </svg>
           {{ generating ? '生成中' : '发送' }}
         </button>
       </div>
-      <p v-if="description" class="text-xs text-text-secondary mt-2">{{ description }}</p>
+      <p
+        v-if="description"
+        class="text-xs text-text-secondary mt-2"
+      >
+        {{ description }}
+      </p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { geminiApi } from '@/api'
 import { useAIChat } from '@/features/ai/composables/useAIChat'
 
@@ -234,6 +349,20 @@ const messages = computed({
 
 // 打字机显示内容（每条消息独立）
 const displayMessages = ref<Array<{ prompt: string; response: string; model: string }>>([])
+
+// 追踪所有正在运行的打字机定时器，组件卸载时统一清理
+const typewriterTimers = new Set<ReturnType<typeof setInterval>>()
+
+function clearAllTypewriters() {
+  for (const timer of typewriterTimers) {
+    clearInterval(timer)
+  }
+  typewriterTimers.clear()
+}
+
+onUnmounted(() => {
+  clearAllTypewriters()
+})
 
 onMounted(() => {
   // 已有消息直接显示完整内容
@@ -416,8 +545,12 @@ async function callGemini() {
         displayMsg.response += text[i]
         i++
         chat.scrollToBottom()
-        if (i >= text.length) clearInterval(timer)
+        if (i >= text.length) {
+          clearInterval(timer)
+          typewriterTimers.delete(timer)
+        }
       }, 18)
+      typewriterTimers.add(timer)
     } else if (result.error) {
       errorMsg.value = result.error
     }

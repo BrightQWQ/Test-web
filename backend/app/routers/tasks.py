@@ -9,6 +9,7 @@ from app.dependencies.auth import get_current_user, require_role
 from app.models.models import TestTask, TestTemplate
 from app.schemas.schemas import TestTaskCreate, TestTaskUpdate, TestTaskResponse
 from app.core.socket import broadcast_event
+from app.services.audit_service import log_audit
 
 router = APIRouter()
 
@@ -164,6 +165,16 @@ async def delete_task(
     task = result.scalar_one_or_none()
     if not task:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+
+    await log_audit(
+        db,
+        "delete_task",
+        current_user.id,
+        task_id=task.id,
+        title=task.title,
+        template_id=task.template_id,
+        zone_id=task.zone_id,
+    )
 
     await db.delete(task)
     await db.commit()

@@ -2,36 +2,79 @@
   <div>
     <div class="flex items-center justify-between mb-2">
       <div>
-        <h2 class="text-xl font-bold">{{ task?.title }}</h2>
-        <p class="text-text-secondary">{{ task?.description }}</p>
+        <h2 class="text-xl font-bold">
+          {{ task?.title }}
+        </h2>
+        <p class="text-text-secondary">
+          {{ task?.description }}
+        </p>
       </div>
       <div class="flex items-center gap-3">
-        <span v-if="autoSaveStatus" class="text-xs text-text-secondary">{{ autoSaveStatus }}</span>
+        <span
+          v-if="autoSaveStatus"
+          class="text-xs text-text-secondary"
+        >{{ autoSaveStatus }}</span>
         <LoadingButton
-          @click="saveDraft"
           :loading="saving"
           class="text-sm px-4 py-2 rounded-lg transition-all duration-300"
           :class="saveSuccess ? 'bg-accent text-white' : 'btn-primary'"
+          @click="saveDraft"
         >
           {{ saveSuccess ? '保存成功~' : '保存草稿' }}
         </LoadingButton>
-        <LoadingButton @click="submit" :loading="saving" :disabled="!canSubmit" class="btn-accent text-sm">提交结果</LoadingButton>
+        <LoadingButton
+          :loading="saving"
+          :disabled="!canSubmit"
+          class="btn-accent text-sm"
+          @click="submit"
+        >
+          提交结果
+        </LoadingButton>
       </div>
     </div>
 
-    <div v-if="pageLoading" class="card space-y-4">
-      <SkeletonCard v-for="n in 3" :key="n" />
+    <div
+      v-if="pageLoading"
+      class="card space-y-4"
+    >
+      <SkeletonCard
+        v-for="n in 3"
+        :key="n"
+      />
     </div>
-    <div v-else class="card space-y-4">
+    <div
+      v-else
+      class="card space-y-4"
+    >
       <!-- 预置媒体 -->
       <div v-if="presetMedia">
-        <div class="text-sm font-medium mb-2">🎯 参考媒体</div>
-        <video v-if="presetMedia.type?.startsWith('video/')" :src="fullUrl(presetMedia.url)" controls class="w-full max-h-64 rounded" />
-        <AudioWaveform v-else-if="presetMedia.type?.startsWith('audio/')" :url="fullUrl(presetMedia.url)" class="w-full" />
+        <div class="text-sm font-medium mb-2">
+          🎯 参考媒体
+        </div>
+        <video
+          v-if="presetMedia.type?.startsWith('video/')"
+          :src="fullUrl(presetMedia.url)"
+          controls
+          class="w-full max-h-64 rounded"
+        />
+        <AudioWaveform
+          v-else-if="presetMedia.type?.startsWith('audio/')"
+          :url="fullUrl(presetMedia.url)"
+          class="w-full"
+        />
       </div>
 
-      <DynamicForm v-if="fields.length" :fields="fields" v-model="formData" />
-      <p v-else class="text-text-secondary">该任务暂无表单配置</p>
+      <DynamicForm
+        v-if="fields.length"
+        v-model="formData"
+        :fields="fields"
+      />
+      <p
+        v-else
+        class="text-text-secondary"
+      >
+        该任务暂无表单配置
+      </p>
     </div>
   </div>
 </template>

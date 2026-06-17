@@ -15,6 +15,7 @@ from app.dependencies.auth import get_current_user, require_role
 from app.models.models import Submission, TestTask, User
 from app.schemas.schemas import SubmissionCreate, SubmissionUpdate, SubmissionResponse
 from app.core.socket import broadcast_event
+from app.services.audit_service import log_audit
 from app.services.export_service import generate_xlsx, generate_html
 from app.services.submission_service import (
     move_files_to_submission_dir,
@@ -276,6 +277,17 @@ async def delete_submission(
     zone_name = submission.task.zone.name if submission.task and submission.task.zone else ""
     delete_submission_files(submission_id, zone_name)
 
+    # 审计：在级联删除之前记录目标信息，避免 refresh 后丢失
+    await log_audit(
+        db,
+        "delete_submission",
+        current_user.id,
+        submission_id=submission.id,
+        task_id=submission.task_id,
+        user_id=submission.user_id,
+        zone=zone_name,
+    )
+
     # 级联删除关联的数据库记录
     await db.delete(submission)
     await db.commit()
@@ -299,6 +311,15 @@ async def delete_all_submissions(
 
     # 删除磁盘上的文件
     delete_all_submission_files(submission_ids)
+
+    # 审计：记录清空操作（注意此时 DB 尚未删除，submission_ids 是完整清单）
+    await log_audit(
+        db,
+        "delete_all_submissions",
+        current_user.id,
+        count=len(submission_ids),
+        submission_ids=submission_ids,
+    )
 
     # 级联删除所有数据库记录
     await db.execute(delete(Submission))

@@ -5,19 +5,39 @@
         <Logo size="lg" />
       </div>
       <nav class="flex-1 p-4 space-y-1">
-        <router-link to="/admin/templates" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path.includes('/templates') ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
+        <router-link
+          to="/admin/templates"
+          class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm"
+          :class="$route.path.includes('/templates') ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'"
+        >
           模板管理
         </router-link>
-        <router-link to="/admin/tasks" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path.includes('/tasks') && !$route.path.includes('/submissions') ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
+        <router-link
+          to="/admin/tasks"
+          class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm"
+          :class="$route.path.includes('/tasks') && !$route.path.includes('/submissions') ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'"
+        >
           任务管理
         </router-link>
-        <router-link to="/admin/submissions" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path === '/admin/submissions' ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
+        <router-link
+          to="/admin/submissions"
+          class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm"
+          :class="$route.path === '/admin/submissions' ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'"
+        >
           测试结果
         </router-link>
-        <router-link to="/admin/users" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path === '/admin/users' ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
+        <router-link
+          to="/admin/users"
+          class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm"
+          :class="$route.path === '/admin/users' ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'"
+        >
           人员管理
         </router-link>
-        <router-link to="/admin/zones" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm" :class="$route.path === '/admin/zones' ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'">
+        <router-link
+          to="/admin/zones"
+          class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm"
+          :class="$route.path === '/admin/zones' ? 'bg-primary/10 text-primary font-medium' : 'text-text-secondary hover:bg-slate-50'"
+        >
           分区管理
         </router-link>
       </nav>
@@ -28,17 +48,22 @@
             <button
               v-for="t in themes"
               :key="t.name"
-              @click="currentTheme = t.name"
               :title="t.label"
               class="w-5 h-5 rounded-full border-2 transition-all"
               :class="currentTheme === t.name ? 'border-text-primary scale-110' : 'border-transparent hover:scale-105'"
               :style="{ backgroundColor: t.color }"
+              @click="currentTheme = t.name"
             />
           </div>
         </div>
         <div class="flex items-center justify-between">
           <span class="text-sm">{{ auth.user?.name }}</span>
-          <button @click="handleLogout" class="text-sm text-text-secondary hover:text-red-500">退出</button>
+          <button
+            class="text-sm text-text-secondary hover:text-red-500"
+            @click="handleLogout"
+          >
+            退出
+          </button>
         </div>
       </div>
     </aside>

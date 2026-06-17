@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.0-flash"
     GEMINI_ENABLE: bool = False
+    # 思考等级，仅 Gemini 3.x 生效：low / medium / high
+    GEMINI_THINKING_LEVEL: str = "medium"
 
     @property
     def cors_origin_list(self) -> List[str]:

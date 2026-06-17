@@ -7,6 +7,7 @@ from app.core.database import get_db
 from app.dependencies.auth import get_current_user, require_role
 from app.models.models import TestTemplate
 from app.schemas.schemas import TestTemplateCreate, TestTemplateUpdate, TestTemplateResponse
+from app.services.audit_service import log_audit
 
 router = APIRouter()
 
@@ -100,6 +101,15 @@ async def delete_template(
     template = result.scalar_one_or_none()
     if not template:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Template not found")
+
+    await log_audit(
+        db,
+        "delete_template",
+        current_user.id,
+        template_id=template.id,
+        name=template.name,
+        version=template.version,
+    )
 
     await db.delete(template)
     await db.commit()

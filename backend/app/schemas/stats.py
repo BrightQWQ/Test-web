@@ -7,5 +7,7 @@ class DashboardStats(BaseModel):
     total_tasks: int
     total_submissions: int
     total_templates: int
+    published_tasks: int
+    completed_tasks: int
     recent_tasks: List["TestTaskResponse"]
     recent_submissions: List["SubmissionResponse"]

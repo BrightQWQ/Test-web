@@ -1,8 +1,14 @@
 <template>
   <div class="space-y-2">
-    <label v-if="label" class="block text-sm font-medium text-text-primary">
+    <label
+      v-if="label"
+      class="block text-sm font-medium text-text-primary"
+    >
       {{ label }}
-      <span v-if="required" class="text-red-500">*</span>
+      <span
+        v-if="required"
+        class="text-red-500"
+      >*</span>
     </label>
 
     <!-- 对话列表：每组包含用户提问和 AI 回复 -->
@@ -18,8 +24,8 @@
           <button
             v-if="messages.length > 1 && !disabled"
             type="button"
-            @click="removeGroup(idx)"
             class="text-xs text-red-500 hover:underline"
+            @click="removeGroup(idx)"
           >
             删除
           </button>
@@ -32,7 +38,7 @@
             :disabled="disabled"
             class="input text-sm"
             placeholder="输入问题..."
-          />
+          >
         </div>
         <!-- AI 回复输入 -->
         <div>
@@ -51,14 +57,19 @@
       <button
         v-if="!disabled"
         type="button"
-        @click="addGroup"
         class="btn-primary text-sm w-full"
+        @click="addGroup"
       >
         + 添加对话
       </button>
     </div>
 
-    <p v-if="description" class="text-xs text-text-secondary">{{ description }}</p>
+    <p
+      v-if="description"
+      class="text-xs text-text-secondary"
+    >
+      {{ description }}
+    </p>
   </div>
 </template>
 

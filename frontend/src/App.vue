@@ -1,6 +1,10 @@
 <template>
   <router-view v-slot="{ Component }">
-    <Transition @enter="onEnter" @leave="onLeave" mode="out-in">
+    <Transition
+      mode="out-in"
+      @enter="onEnter"
+      @leave="onLeave"
+    >
       <component :is="Component" />
     </Transition>
   </router-view>

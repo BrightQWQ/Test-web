@@ -1,19 +1,26 @@
 <template>
   <div ref="containerRef">
-    <h2 class="text-xl font-bold mb-6">任务大厅</h2>
+    <h2 class="text-xl font-bold mb-6">
+      任务大厅
+    </h2>
 
     <!-- 按分区展示测试任务 -->
     <div v-if="groupedTasks.length">
-      <div v-for="(group, idx) in groupedTasks" :key="group.zone?.id ?? 'ungrouped-' + idx" :id="`zone-${sectionKey(group, idx)}`" class="mb-8">
+      <div
+        v-for="(group, idx) in groupedTasks"
+        :id="`zone-${sectionKey(group, idx)}`"
+        :key="group.zone?.id ?? 'ungrouped-' + idx"
+        class="mb-8"
+      >
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-xl font-semibold flex items-center gap-3">
             {{ group.zone?.name ?? '未分区' }}
             <span class="text-xs font-medium text-text-secondary bg-slate-100 rounded-full px-2.5 py-0.5">{{ group.tasks.length }}</span>
           </h3>
           <button
-            @click="toggleSection(sectionKey(group, idx))"
             class="text-text-secondary hover:text-text-primary transition-colors p-1 rounded-lg hover:bg-slate-100"
             :aria-label="collapsedMap[sectionKey(group, idx)] ? '展开' : '收起'"
+            @click="toggleSection(sectionKey(group, idx))"
           >
             <svg
               class="w-4 h-4 transition-transform duration-200"
@@ -22,12 +29,24 @@
               viewBox="0 0 24 24"
               stroke="currentColor"
             >
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M19 9l-7 7-7-7"
+              />
             </svg>
           </button>
         </div>
-        <div v-show="!collapsedMap[sectionKey(group, idx)]" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div v-for="task in group.tasks" :key="task.id" class="task-card card card-hover relative flex flex-col">
+        <div
+          v-show="!collapsedMap[sectionKey(group, idx)]"
+          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+        >
+          <div
+            v-for="task in group.tasks"
+            :key="task.id"
+            class="task-card card card-hover relative flex flex-col"
+          >
             <!-- 右上角状态标签 -->
             <div class="absolute top-4 right-4 flex items-center gap-1.5">
               <span
@@ -39,7 +58,10 @@
             </div>
 
             <!-- 可重复标签 -->
-            <div v-if="task.repeatable" class="mb-3">
+            <div
+              v-if="task.repeatable"
+              class="mb-3"
+            >
               <span
                 class="inline-block text-[10px] font-medium px-2 py-0.5 rounded-full bg-warm/10 text-warm"
               >
@@ -48,41 +70,64 @@
             </div>
 
             <!-- 标题 -->
-            <h3 class="font-medium text-text-primary leading-snug pr-16 mb-2">{{ task.title }}</h3>
+            <h3 class="font-medium text-text-primary leading-snug pr-16 mb-2">
+              {{ task.title }}
+            </h3>
 
             <!-- 描述（有内容才显示） -->
-            <p v-if="task.description" class="text-sm text-text-secondary mb-4 line-clamp-2">{{ task.description }}</p>
+            <p
+              v-if="task.description"
+              class="text-sm text-text-secondary mb-4 line-clamp-2"
+            >
+              {{ task.description }}
+            </p>
 
             <!-- 元数据行：截止时间 / 可重复 -->
             <div class="flex items-center gap-3 mt-auto mb-4">
-              <span v-if="task.deadline" class="flex items-center gap-1 text-[11px] text-text-secondary">
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+              <span
+                v-if="task.deadline"
+                class="flex items-center gap-1 text-[11px] text-text-secondary"
+              >
+                <svg
+                  class="w-3.5 h-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.5"
+                    d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"
+                  />
                 </svg>
                 {{ formatDeadline(task.deadline) }}
               </span>
-              <span v-if="task.repeatable && task.template?.title" class="text-[11px] text-warm">可重复</span>
+              <span
+                v-if="task.repeatable && task.template?.title"
+                class="text-[11px] text-warm"
+              >可重复</span>
             </div>
 
             <!-- 操作按钮 -->
             <button
               v-if="!submissionStore.submittedTaskIds.has(task.id)"
-              @click="startTest(task.id)"
               class="btn-primary w-full text-sm"
+              @click="startTest(task.id)"
             >
               开始测试
             </button>
             <button
               v-else-if="task.repeatable"
-              @click="startTest(task.id)"
               class="btn-ghost-warm w-full text-sm"
+              @click="startTest(task.id)"
             >
               再次测试
             </button>
             <button
               v-else
-              @click="startTest(task.id)"
               class="w-full text-sm px-4 py-2 rounded-xl bg-slate-100 text-text-secondary hover:bg-slate-200 transition-colors"
+              @click="startTest(task.id)"
             >
               查看结果
             </button>
@@ -90,18 +135,26 @@
         </div>
       </div>
     </div>
-    <p v-else class="text-text-secondary text-sm">暂无分配给你的测试任务</p>
+    <p
+      v-else
+      class="text-text-secondary text-sm"
+    >
+      暂无分配给你的测试任务
+    </p>
 
     <!-- 评测任务区域 -->
-    <div id="zone-review" class="mb-8">
+    <div
+      id="zone-review"
+      class="mb-8"
+    >
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-xl font-semibold flex items-center gap-3">
           评测任务
         </h3>
         <button
-          @click="toggleSection('review')"
           class="text-text-secondary hover:text-text-primary transition-colors p-1 rounded-lg hover:bg-slate-100"
           :aria-label="collapsedMap['review'] ? '展开' : '收起'"
+          @click="toggleSection('review')"
         >
           <svg
             class="w-4 h-4 transition-transform duration-200"
@@ -110,14 +163,26 @@
             viewBox="0 0 24 24"
             stroke="currentColor"
           >
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M19 9l-7 7-7-7"
+            />
           </svg>
         </button>
       </div>
-      <div v-show="!collapsedMap['review']" class="card bg-slate-50/50 border-dashed border-slate-200 py-12 text-center">
+      <div
+        v-show="!collapsedMap['review']"
+        class="card bg-slate-50/50 border-dashed border-slate-200 py-12 text-center"
+      >
         <span class="text-3xl mb-3 block">🔍</span>
-        <p class="text-sm text-text-secondary font-medium">暂无评测任务</p>
-        <p class="text-xs text-text-secondary mt-1">AI 测试审核功能即将上线</p>
+        <p class="text-sm text-text-secondary font-medium">
+          暂无评测任务
+        </p>
+        <p class="text-xs text-text-secondary mt-1">
+          AI 测试审核功能即将上线
+        </p>
       </div>
     </div>
 
@@ -126,11 +191,11 @@
       <button
         v-for="item in navItems"
         :key="item.id"
-        @click="scrollToZone(item.id)"
         class="group relative flex items-center justify-center w-8 h-8 rounded-lg hover:bg-slate-100 transition-colors"
         :title="item.label"
+        @click="scrollToZone(item.id)"
       >
-        <span class="w-2 h-2 rounded-full bg-slate-300 group-hover:bg-primary transition-colors"></span>
+        <span class="w-2 h-2 rounded-full bg-slate-300 group-hover:bg-primary transition-colors" />
         <span class="absolute right-full mr-2 px-2 py-1 rounded-lg bg-slate-800 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
           {{ item.label }}
         </span>

@@ -5,7 +5,10 @@
     class="dy-btn dy-btn-primary relative overflow-hidden"
     v-bind="$attrs"
   >
-    <span ref="textRef" class="inline-flex items-center justify-center gap-2">
+    <span
+      ref="textRef"
+      class="inline-flex items-center justify-center gap-2"
+    >
       <slot />
     </span>
     <span

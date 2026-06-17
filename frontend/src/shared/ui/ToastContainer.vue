@@ -1,6 +1,9 @@
 <template>
   <div class="fixed top-4 right-4 z-50 space-y-2 pointer-events-none">
-    <TransitionGroup @enter="onEnter" @leave="onLeave">
+    <TransitionGroup
+      @enter="onEnter"
+      @leave="onLeave"
+    >
       <div
         v-for="toast in toasts"
         :key="toast.id"
@@ -17,8 +20,8 @@
           </span>
           <span class="flex-1">{{ toast.message }}</span>
           <button
-            @click="removeToast(toast.id)"
             class="text-current opacity-50 hover:opacity-100"
+            @click="removeToast(toast.id)"
           >
             ✕
           </button>
